@@ -1,0 +1,75 @@
+name: v0.2.1 exact main production qualification
+on:
+  push:
+    branches: [codex/v021-final-live-proof]
+permissions:
+  actions: read
+  contents: read
+env:
+  CANDIDATE_RUN: '46240404561'
+  CANDIDATE_SHA: d442ca2b09f833b1cbd1c73fe80db11c53241790
+  CANDIDATE_DIGEST: 27c0228eee0caac7eac7dae3784fe4ec9ff2e9e315aa6d4169fd933bd71523c6
+jobs:
+  production-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh run view "$CANDIDATE_RUN" --json headSha,headBranch,conclusion --jq 'select(.headBranch == "main" and .conclusion == "success") | .headSha')" = "$CANDIDATE_SHA"
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.CANDIDATE_RUN }}
+          name: fril-npm-tarball
+          path: ${{ runner.temp }}/candidate
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FRILADD_QUALIFICATION_ROOT: ${{ runner.temp }}/live-proof
+        run: |
+          set -eu
+          proof="$FRILADD_QUALIFICATION_ROOT"
+          mkdir -p "$proof/legacy-release"
+          (cd "$proof/legacy-release"
+            gh release download v0.2.0 -R FrilLab/friladd -p friladd-x86_64-unknown-linux-gnu -p SHA256SUMS
+            grep '  friladd-x86_64-unknown-linux-gnu$' SHA256SUMS | sha256sum -c
+            chmod u+x friladd-x86_64-unknown-linux-gnu)
+          candidate="$RUNNER_TEMP/candidate/fril-0.2.1.tgz"
+          printf '%s  %s\n' "$CANDIDATE_DIGEST" "$candidate" | sha256sum -c
+          cp -R .github/live-proof/{browser-tool,consumer-template} "$proof"
+          touch "$proof"/{user,global}.npmrc
+          export FRILADD_BROWSER="$(command -v google-chrome)"
+          (cd "$proof/browser-tool" && npm install --ignore-scripts --no-audit --no-fund playwright-core@1.65.1)
+          bash .github/live-proof/check-packed.sh "$candidate"
+  parallel-recovery:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.88.0'
+      - run: |
+          set -eu
+          cargo test --locked --lib --no-run --message-format=json |
+            jq -r 'select(.reason == "compiler-artifact" and .target.name == "friladd" and .profile.test) | .executable' > "$RUNNER_TEMP/test-binary"
+          test_binary="$(cat "$RUNNER_TEMP/test-binary")"
+          test -x "$test_binary"
+          for trial in $(seq 1 150); do
+            if ! "$test_binary" 'transaction::tests::' --test-threads=16 > "$RUNNER_TEMP/recovery.log" 2>&1; then
+              echo "Parallel recovery trial $trial failed"
+              cat "$RUNNER_TEMP/recovery.log"
+              exit 1
+            fi
+          done
+          echo '150 parallel transaction test passes'
