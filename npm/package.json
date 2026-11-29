@@ -1,6 +1,6 @@
 {
-  "name": "frilx",
-  "version": "0.2.2",
+  "name": "friladd",
+  "version": "0.2.3",
   "description": "Source distribution CLI with optional lifecycle management",
   "license": "MIT",
   "repository": {
@@ -9,8 +9,6 @@
   },
   "homepage": "https://github.com/FrilLab/friladd#readme",
   "bin": {
-    "frilx": "bin/frilx.js",
-    "fril": "bin/fril.js",
     "friladd": "bin/friladd.js"
   },
   "scripts": {
@@ -18,10 +16,7 @@
     "test:package:validate": "node scripts/validate-package.mjs"
   },
   "files": [
-    "bin/frilx.js",
     "bin/friladd.js",
-    "bin/fril.js",
-    "bin/launcher.js",
     "native/friladd-*",
     "README.md",
     "LICENSE"
