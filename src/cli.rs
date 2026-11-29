@@ -2,7 +2,7 @@ use crate::{
     config::{self, Config, RegistryEntry, Scope},
     dependency, downloader, lockfile, planner, public_directory, registry, resolver, transaction,
 };
-use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use std::{
     collections::BTreeMap,
     env, fs,
@@ -11,10 +11,11 @@ use std::{
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "frilx",
+    name = "friladd",
+    bin_name = "friladd",
     version,
     about = "Distribute selected source files with optional lifecycle management",
-    after_help = "Example: frilx add sample --registry ./registry.json --dry-run"
+    after_help = "Example: friladd add sample --registry ./registry.json --dry-run"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -23,39 +24,39 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// List items in a registry.
-    #[command(after_help = "Example: frilx list --registry ./registry.json")]
+    #[command(after_help = "Example: friladd list --registry ./registry.json")]
     List(ListArgs),
     /// Search items in the selected registry.
-    #[command(after_help = "Example: frilx search model --all-registries --json")]
+    #[command(after_help = "Example: friladd search model --all-registries --json")]
     Search(SearchArgs),
     /// Show metadata for one item.
-    #[command(after_help = "Example: frilx info envelope-reveal --json")]
+    #[command(after_help = "Example: friladd info envelope-reveal --json")]
     Info(InfoArgs),
     /// Diagnose project distribution state.
-    #[command(after_help = "Example: frilx doctor --project ./app --json")]
+    #[command(after_help = "Example: friladd doctor --project ./app --json")]
     Doctor(DoctorArgs),
     /// Copy a registry item into the project, optionally tracking ownership.
-    #[command(after_help = "Example: frilx add envelope-reveal --managed")]
+    #[command(after_help = "Example: friladd add envelope-reveal --managed")]
     Add(AddArgs),
     /// List managed resources from the project lock.
-    #[command(after_help = "Example: frilx installed --project ./app --json")]
+    #[command(after_help = "Example: friladd installed --project ./app --json")]
     Installed(InstalledArgs),
     /// Check managed file integrity without network access.
-    #[command(after_help = "Example: frilx status registry/item --project ./app --check --json")]
+    #[command(after_help = "Example: friladd status registry/item --project ./app --check --json")]
     Status(StatusArgs),
     /// Update one managed item from an explicitly selected candidate registry.
     #[command(
-        after_help = "Example: frilx update registry/item --registry ./candidate.json --project ./app --dry-run"
+        after_help = "Example: friladd update registry/item --registry ./candidate.json --project ./app --dry-run"
     )]
     Update(UpdateArgs),
     /// Remove one managed item without deleting locally modified files.
-    #[command(after_help = "Example: frilx remove registry/item --project ./app --dry-run")]
+    #[command(after_help = "Example: friladd remove registry/item --project ./app --dry-run")]
     Remove(ManagedMutationArgs),
     /// Restore missing managed files from their exact locked sources.
-    #[command(after_help = "Example: frilx restore --project ./app --dry-run")]
+    #[command(after_help = "Example: friladd restore --project ./app --dry-run")]
     Restore(RestoreArgs),
     /// Manage named registry sources.
-    #[command(after_help = "Example: frilx registry list --global")]
+    #[command(after_help = "Example: friladd registry list --global")]
     Registry {
         #[command(subcommand)]
         command: RegistryCommand,
@@ -248,7 +249,7 @@ struct AddArgs {
 #[derive(Debug, Subcommand)]
 enum RegistryCommand {
     /// Discover registries in the curated public directory without changing configuration.
-    #[command(after_help = "Example: frilx registry discover frilcraft --json")]
+    #[command(after_help = "Example: friladd registry discover frilcraft --json")]
     Discover {
         /// Optional exact public registry ID.
         registry: Option<String>,
@@ -257,10 +258,10 @@ enum RegistryCommand {
         json: bool,
     },
     /// Verify all declared source files and hashes without installing anything.
-    #[command(after_help = "Example: frilx registry verify --registry ./registry.json")]
+    #[command(after_help = "Example: friladd registry verify --registry ./registry.json")]
     Verify(RegistryVerifyArgs),
     /// Register and validate a manifest in the selected scope.
-    #[command(after_help = "Example: frilx registry add local ./registry.json --default")]
+    #[command(after_help = "Example: friladd registry add local ./registry.json --default")]
     Add {
         alias: String,
         /// Local manifest path or HTTPS manifest URL.
@@ -276,7 +277,7 @@ enum RegistryCommand {
         project: Option<PathBuf>,
     },
     /// List configured registry aliases without fetching manifests.
-    #[command(after_help = "Example: frilx registry list --project ./app")]
+    #[command(after_help = "Example: friladd registry list --project ./app")]
     List {
         /// Use only global configuration.
         #[arg(long, conflicts_with = "project")]
@@ -288,7 +289,7 @@ enum RegistryCommand {
         json: bool,
     },
     /// Unregister an alias from the selected scope.
-    #[command(after_help = "Example: frilx registry remove local")]
+    #[command(after_help = "Example: friladd registry remove local")]
     Remove {
         alias: String,
         /// Use only global configuration.
@@ -299,7 +300,7 @@ enum RegistryCommand {
         project: Option<PathBuf>,
     },
     /// Set the default registry in the selected scope.
-    #[command(after_help = "Example: frilx registry default local")]
+    #[command(after_help = "Example: friladd registry default local")]
     Default {
         alias: String,
         /// Use only global configuration.
@@ -310,15 +311,8 @@ enum RegistryCommand {
         project: Option<PathBuf>,
     },
 }
-pub fn run_as(name: &str) -> Result<(), String> {
-    let name = match name {
-        "frilx" => "frilx",
-        "fril" => "fril",
-        "friladd" => "friladd",
-        _ => return Err("Command identity must be `frilx`, `fril`, or `friladd`".into()),
-    };
-    let matches = Cli::command().name(name).bin_name(name).get_matches();
-    let cli = Cli::from_arg_matches(&matches).map_err(|error| error.to_string())?;
+pub fn run() -> Result<(), String> {
+    let cli = Cli::parse();
     match cli.command {
         Command::List(a) => list(a),
         Command::Search(a) => search(a),
@@ -608,11 +602,9 @@ mod public_trust_tests {
             select_official_item("envelope-reveal", &mut public, |_| Ok(catalog_manifest()));
         let error = result.err().unwrap();
         assert!(error.contains("ambiguous"));
-        assert!(
-            error.ends_with(
-                "  frilx add fril-a/envelope-reveal\n  frilx add fril-b/envelope-reveal"
-            )
-        );
+        assert!(error.ends_with(
+            "  friladd add fril-a/envelope-reveal\n  friladd add fril-b/envelope-reveal"
+        ));
 
         let result = select_official_item("envelope-reveal", &mut catalog_fixture(), |entry| {
             if entry.id == "fril-b" {
@@ -999,13 +991,13 @@ fn select_official_item(
             .remove(identity)
             .expect("loaded matching registry")),
         [] => Err(format!(
-            "Item '{}' was not found in active official registries. Use frilx search to find available items.",
+            "Item '{}' was not found in active official registries. Use friladd search to find available items.",
             item.escape_debug()
         )),
         _ => {
             let commands = matches
                 .iter()
-                .map(|(id, _)| format!("  frilx add {id}/{item}"))
+                .map(|(id, _)| format!("  friladd add {id}/{item}"))
                 .collect::<Vec<_>>()
                 .join("\n");
             Err(format!(
@@ -1154,7 +1146,7 @@ fn terminal_safe(value: &str) -> String {
 fn prepare_add(project: &Path, dry_run: bool) -> Result<(), String> {
     if dry_run {
         if transaction::pending(project)? {
-            return Err("Project has an interrupted transaction; run frilx doctor for details and retry without --dry-run to recover.".into());
+            return Err("Project has an interrupted transaction; run friladd doctor for details and retry without --dry-run to recover.".into());
         }
         Ok(())
     } else {
@@ -1303,7 +1295,7 @@ fn add(args: AddArgs) -> Result<(), String> {
             }
         }
         return Err(format!(
-            "Managed item {} has drift or a different snapshot; run `frilx status` and use `restore` or `update`.",
+            "Managed item {} has drift or a different snapshot; run `friladd status` and use `restore` or `update`.",
             item.name
         ));
     }
@@ -1323,7 +1315,7 @@ fn add(args: AddArgs) -> Result<(), String> {
     }
     if !plan.conflicts.is_empty() {
         return Err(format!(
-            "Destination files already exist and are unmanaged: {}. Move the files or choose another project; FrilX will not overwrite or adopt them.",
+            "Destination files already exist and are unmanaged: {}. Move the files or choose another project; FrilAdd will not overwrite or adopt them.",
             plan.conflicts.join(", ")
         ));
     }
@@ -1628,7 +1620,7 @@ fn add_v2_graph(request: GraphRequest<'_>) -> Result<(), String> {
             .collect::<Vec<_>>();
         if !conflict_targets.is_empty() {
             return Err(format!(
-                "Dependency {} conflicts with existing unmanaged files: {}. Move the files or choose another project; FrilX will not overwrite or adopt them.",
+                "Dependency {} conflicts with existing unmanaged files: {}. Move the files or choose another project; FrilAdd will not overwrite or adopt them.",
                 display_graph_item(key),
                 conflict_targets.join(", ")
             ));
@@ -2204,7 +2196,7 @@ fn print_package_suggestions(packages: &BTreeMap<String, Vec<serde_json::Value>>
                 continue;
             };
             let reference = format!("{name}@{spec}");
-            println!("Package requirement (advisory; FrilX will not run it): {reference}");
+            println!("Package requirement (advisory; FrilAdd will not run it): {reference}");
             println!("  npm: npm install '{reference}'");
             println!("  pnpm: pnpm add '{reference}'");
             println!("  yarn: yarn add '{reference}'");
@@ -2806,7 +2798,7 @@ fn select_mutation_item<'a>(
         .next()
         .ok_or_else(|| {
             format!(
-                "Managed item '{selector}' is not recorded in friladd.lock.json. Use `frilx installed` to list tracked items. New tracked installs require `frilx add --managed`."
+                "Managed item '{selector}' is not recorded in friladd.lock.json. Use `friladd installed` to list tracked items. New tracked installs require `friladd add --managed`."
             )
         })
 }
@@ -3713,7 +3705,7 @@ fn registry_entries_json(c: &Config, scope: &str) -> Vec<serde_json::Value> {
 }
 fn print_plan(plan: &planner::InstallationPlan, registry_name: &str, component: &str) {
     println!(
-        "FrilX installation plan\n\nRegistry: {registry_name}\nComponent: {component}\nProject: {}\n\nFiles:",
+        "FrilAdd installation plan\n\nRegistry: {registry_name}\nComponent: {component}\nProject: {}\n\nFiles:",
         plan.project_root.display()
     );
     for f in &plan.files {
@@ -3728,62 +3720,25 @@ fn print_plan(plan: &planner::InstallationPlan, registry_name: &str, component: 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clap::CommandFactory;
     #[test]
     fn clap_help_and_version_are_available() {
         let help = Cli::command()
-            .name("frilx")
-            .try_get_matches_from(["frilx", "--help"])
-            .unwrap_err()
-            .to_string();
-        assert!(help.contains("Usage: frilx <COMMAND>"));
-        assert!(help.contains("Example: frilx add sample"));
-        assert!(
-            help.contains("Distribute selected source files with optional lifecycle management")
-        );
-        let alias_help = Cli::command()
-            .name("fril")
-            .try_get_matches_from(["fril", "--help"])
-            .unwrap_err()
-            .to_string();
-        assert!(alias_help.contains("Usage: fril <COMMAND>"));
-        assert!(alias_help.contains("Example: frilx add sample"));
-        let legacy_help = Cli::command()
-            .name("friladd")
             .try_get_matches_from(["friladd", "--help"])
             .unwrap_err()
             .to_string();
-        assert!(legacy_help.contains("Usage: friladd <COMMAND>"));
-        assert!(legacy_help.contains("Example: frilx add sample"));
+        assert!(help.contains("Usage: friladd <COMMAND>"));
+        assert!(help.contains("Example: friladd add sample"));
+        assert!(
+            help.contains("Distribute selected source files with optional lifecycle management")
+        );
         let version = Cli::command()
-            .name("frilx")
-            .try_get_matches_from(["frilx", "--version"])
-            .unwrap_err()
-            .to_string();
-        assert_eq!(
-            version.trim(),
-            format!("frilx {}", env!("CARGO_PKG_VERSION"))
-        );
-        let alias_version = Cli::command()
-            .name("fril")
-            .try_get_matches_from(["fril", "--version"])
-            .unwrap_err()
-            .to_string();
-        assert_eq!(
-            alias_version.trim(),
-            format!("fril {}", env!("CARGO_PKG_VERSION"))
-        );
-        let legacy_version = Cli::command()
-            .name("friladd")
             .try_get_matches_from(["friladd", "--version"])
             .unwrap_err()
             .to_string();
         assert_eq!(
-            legacy_version.trim(),
+            version.trim(),
             format!("friladd {}", env!("CARGO_PKG_VERSION"))
-        );
-        assert_eq!(
-            run_as("other").unwrap_err(),
-            "Command identity must be `frilx`, `fril`, or `friladd`"
         );
     }
 

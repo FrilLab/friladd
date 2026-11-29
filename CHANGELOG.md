@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- Restore **FrilAdd** (`friladd`) as the canonical npm package and sole CLI executable (`npx friladd`, `npm install -g friladd`, `friladd`) after npm's package-name similarity policy rejected unscoped `fril` and `frilx`.
+- Remove `fril` and `frilx` executable aliases, Cargo binary targets, npm bin shims, and redundant release build artifacts.
+- Preserve all CLI functionality, Registry v1/v2 contracts, security guarantees, `.friladd.json`, `friladd.lock.json`, `.friladd/` state, `FRILADD_*` environment variables, historical Git tags and GitHub Releases (`v0.1.0` through `v0.2.2`), and FrilRegistry/FrilCraft/FrilAssets/FrilRemotion product names.
+- The [release record](docs/releases/v0.2.3.md) documents `friladd@0.2.3` npm publication, public verification, Trusted Publishing setup, and the maintenance transition.
+
 ## 0.2.2
 
 - Unify the public product identity under **FrilX** (`frilx`) after npm rejected the unscoped `fril` package name with `E403`.

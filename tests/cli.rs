@@ -10,38 +10,33 @@ fn binary() -> &'static str {
 }
 
 #[test]
-fn native_binary_aliases_have_their_own_names_and_the_same_error_contract() {
-    for (executable, name) in [
-        (env!("CARGO_BIN_EXE_frilx"), "frilx"),
-        (env!("CARGO_BIN_EXE_fril"), "fril"),
-        (env!("CARGO_BIN_EXE_friladd"), "friladd"),
-    ] {
-        let version = Command::new(executable).arg("--version").output().unwrap();
-        assert_eq!(version.status.code(), Some(0));
-        assert_eq!(
-            String::from_utf8(version.stdout).unwrap().trim(),
-            format!("{name} {}", env!("CARGO_PKG_VERSION"))
-        );
-        assert!(version.stderr.is_empty());
+fn native_binary_reports_version_help_and_error_contract() {
+    let executable = binary();
+    let version = Command::new(executable).arg("--version").output().unwrap();
+    assert_eq!(version.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8(version.stdout).unwrap().trim(),
+        format!("friladd {}", env!("CARGO_PKG_VERSION"))
+    );
+    assert!(version.stderr.is_empty());
 
-        let help = Command::new(executable).arg("--help").output().unwrap();
-        assert_eq!(help.status.code(), Some(0));
-        let help = String::from_utf8(help.stdout).unwrap();
-        assert!(help.contains(&format!("Usage: {name} <COMMAND>")));
-        assert!(help.contains("Example: frilx add sample"));
+    let help = Command::new(executable).arg("--help").output().unwrap();
+    assert_eq!(help.status.code(), Some(0));
+    let help = String::from_utf8(help.stdout).unwrap();
+    assert!(help.contains("Usage: friladd <COMMAND>"));
+    assert!(help.contains("Example: friladd add sample"));
 
-        let invalid = Command::new(executable)
-            .arg("invalid-command")
-            .output()
-            .unwrap();
-        assert_eq!(invalid.status.code(), Some(2));
-        assert!(invalid.stdout.is_empty());
-        assert!(
-            String::from_utf8(invalid.stderr)
-                .unwrap()
-                .contains("unrecognized subcommand")
-        );
-    }
+    let invalid = Command::new(executable)
+        .arg("invalid-command")
+        .output()
+        .unwrap();
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+    assert!(
+        String::from_utf8(invalid.stderr)
+            .unwrap()
+            .contains("unrecognized subcommand")
+    );
 }
 
 fn run(args: &[&str]) -> Output {
@@ -1950,7 +1945,7 @@ fn subcommand_help_and_ambiguous_flags_follow_the_contract() {
         assert!(output.stderr.is_empty(), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         assert!(stdout.contains("Usage: friladd"), "{stdout}");
-        assert!(stdout.contains("Example: frilx"), "{stdout}");
+        assert!(stdout.contains("Example: friladd"), "{stdout}");
         if *command != ["registry"] {
             assert!(stdout.contains("--project"), "{stdout}");
         }

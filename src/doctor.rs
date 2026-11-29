@@ -25,7 +25,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
         "cli.version",
         "ok",
         format!(
-            "FrilX {} on {}-{}",
+            "FrilAdd {} on {}-{}",
             env!("CARGO_PKG_VERSION"),
             env::consts::OS,
             env::consts::ARCH
@@ -87,7 +87,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
             "config.global",
             "fail",
             error,
-            Some("Repair the global FrilX configuration, then rerun doctor."),
+            Some("Repair the global FrilAdd configuration, then rerun doctor."),
         ),
     }
 
@@ -134,7 +134,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
                     &mut checks,
                     "transaction.recovery",
                     "fail",
-                    "An interrupted FrilX transaction is present",
+                    "An interrupted FrilAdd transaction is present",
                     Some(
                         "Preserve the project and transaction state, then run a managed command to attempt recovery.",
                     ),
@@ -213,7 +213,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
             Some("Resolve unsafe paths before any managed operation.")
         } else if drift_count > 0 {
             Some(
-                "Run frilx status for per-file details; review local edits before restoring or updating.",
+                "Run friladd status for per-file details; review local edits before restoring or updating.",
             )
         } else {
             None
@@ -349,7 +349,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
                 "warn",
                 "No default registry is configured",
                 Some(
-                    "Register a provider with frilx registry add ALIAS SOURCE --default, or select --registry per command.",
+                    "Register a provider with friladd registry add ALIAS SOURCE --default, or select --registry per command.",
                 ),
             ),
             Err(error) => doctor_check(
@@ -399,7 +399,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
                                 "fail",
                                 format!("Registry manifest validation failed: {error}"),
                                 Some(
-                                    "Check the registry URL, HTTPS availability, and manifest schema; then run frilx registry verify.",
+                                    "Check the registry URL, HTTPS availability, and manifest schema; then run friladd registry verify.",
                                 ),
                             ),
                         }
@@ -493,7 +493,7 @@ fn doctor_check(
 
 pub fn print_human(data: &serde_json::Value) {
     println!(
-        "FrilX doctor {} on {}-{}",
+        "FrilAdd doctor {} on {}-{}",
         data["version"].as_str().unwrap_or(""),
         data["platform"]["os"].as_str().unwrap_or(""),
         data["platform"]["arch"].as_str().unwrap_or("")

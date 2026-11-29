@@ -12,7 +12,7 @@ Private and custom registries remain configured explicitly and retain their exis
 
 ## Schema version 1
 
-The document is UTF-8 JSON, at most 1 MiB, with exactly `schemaVersion` and `registries`. Unknown fields are rejected. `schemaVersion` is the integer `1`. At most 256 entries are allowed. IDs are unique lower-case ASCII identifiers matching `[a-z][a-z0-9-]{0,62}`. The `fril` namespace is reserved for official FrilLab providers: an official ID must start with `fril`, match the lower-case repository name, and use the matching FrilLab repository and publisher. Community entries cannot use the `fril` namespace or a FrilLab-owned repository. This generic namespace rule lets FrilLab add future official providers through directory data without embedding provider catalog IDs in FrilX.
+The document is UTF-8 JSON, at most 1 MiB, with exactly `schemaVersion` and `registries`. Unknown fields are rejected. `schemaVersion` is the integer `1`. At most 256 entries are allowed. IDs are unique lower-case ASCII identifiers matching `[a-z][a-z0-9-]{0,62}`. The `fril` namespace is reserved for official FrilLab providers: an official ID must start with `fril`, match the lower-case repository name, and use the matching FrilLab repository and publisher. Community entries cannot use the `fril` namespace or a FrilLab-owned repository. This generic namespace rule lets FrilLab add future official providers through directory data without embedding provider catalog IDs in FrilAdd.
 
 Each entry has exactly these fields:
 
