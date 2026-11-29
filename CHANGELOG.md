@@ -7,7 +7,7 @@
 - **Compatibility change**. Default `fril add` now copies selected source and declared file dependencies without tracking ownership. Pass `--managed` for the v0.2.0 installation policy. Existing managed locks, ownership, lifecycle commands, registry configurations, and both executable aliases continue to work.
 - Use one verification and recovery pipeline in both installation modes. Clean copies leave no Fril project metadata. Repeated copies report an existing-file conflict and preserve local content.
 - Add zero-configuration discovery through the curated public directory. Community operations require per-invocation consent, including transitive dependencies and lock-based restore. Private and custom registry selection remain independent.
-- The [release record](docs/releases/v0.2.1.md) tracks production qualification and publication.
+- The [release record](docs/releases/v0.2.1.md) links to production admission evidence and documents initial npm publication and public verification.
 
 ## 0.2.0
 
