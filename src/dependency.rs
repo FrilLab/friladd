@@ -477,8 +477,9 @@ mod tests {
         let generated = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
         let root_certificate =
             reqwest::Certificate::from_der(generated.cert.der().as_ref()).unwrap();
-        let private_key =
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(generated.key_pair.serialize_der()));
+        let private_key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            generated.signing_key.serialize_der(),
+        ));
         let server_config = ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(vec![generated.cert.der().clone()], private_key)
