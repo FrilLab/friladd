@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ env.CANDIDATE_SHA }}
+          ref: f37141b46d60cac67f948a8c26bf6b1709a87167
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@master
         with:
