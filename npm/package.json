@@ -1,7 +1,7 @@
 {
-  "name": "friladd",
+  "name": "fril",
   "version": "0.2.1",
-  "description": "Install selected source files from versioned registries",
+  "description": "Source distribution CLI with optional lifecycle management",
   "license": "MIT",
   "repository": {
     "type": "git",

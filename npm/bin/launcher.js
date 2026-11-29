@@ -17,7 +17,7 @@ module.exports = function launch(commandName) {
   const binaryName = targets[platform];
   if (!binaryName) {
     console.error(
-      `FrilAdd does not provide a native binary for ${platform}. Supported targets: macOS ARM64, macOS x64, Linux x64, and Windows x64.`,
+      `Fril does not provide a native binary for ${platform}. Supported targets: macOS ARM64, macOS x64, Linux x64, and Windows x64.`,
     );
     process.exit(1);
   }
@@ -25,7 +25,7 @@ module.exports = function launch(commandName) {
   let binaryPath = path.join(__dirname, '..', 'native', binaryName);
   if (!fs.existsSync(binaryPath)) {
     console.error(
-      `FrilAdd's ${platform} executable is missing from this npm package. Reinstall friladd@${require('../package.json').version} or report the incomplete package at https://github.com/FrilLab/friladd/issues.`,
+      `Fril's ${platform} executable is missing from this npm package. Reinstall fril@${require('../package.json').version} or report the incomplete package at https://github.com/FrilLab/friladd/issues.`,
     );
     process.exit(1);
   }
@@ -39,7 +39,7 @@ module.exports = function launch(commandName) {
       binaryPath = shortBinaryPath;
     } catch (error) {
       if (temporaryDirectory) fs.rmSync(temporaryDirectory, { recursive: true, force: true });
-      console.error(`Could not prepare FrilAdd's native executable: ${error.message}`);
+      console.error(`Could not prepare Fril's native executable: ${error.message}`);
       process.exit(1);
     }
   }
@@ -52,7 +52,7 @@ module.exports = function launch(commandName) {
   if (temporaryDirectory) fs.rmSync(temporaryDirectory, { recursive: true, force: true });
   if (result.error) {
     console.error(
-      `Could not start FrilAdd's native executable: ${result.error.message}`,
+      `Could not start Fril's native executable: ${result.error.message}`,
     );
     process.exit(1);
   }

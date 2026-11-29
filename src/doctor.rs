@@ -25,7 +25,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
         "cli.version",
         "ok",
         format!(
-            "FrilAdd {} on {}-{}",
+            "Fril {} on {}-{}",
             env!("CARGO_PKG_VERSION"),
             env::consts::OS,
             env::consts::ARCH
@@ -87,7 +87,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
             "config.global",
             "fail",
             error,
-            Some("Repair the global FrilAdd configuration, then rerun doctor."),
+            Some("Repair the global Fril configuration, then rerun doctor."),
         ),
     }
 
@@ -134,7 +134,7 @@ pub fn inspect(project: Option<PathBuf>, online: bool) -> Result<Report, String>
                     &mut checks,
                     "transaction.recovery",
                     "fail",
-                    "An interrupted FrilAdd transaction is present",
+                    "An interrupted Fril transaction is present",
                     Some(
                         "Preserve the project and transaction state, then run a managed command to attempt recovery.",
                     ),
@@ -493,7 +493,7 @@ fn doctor_check(
 
 pub fn print_human(data: &serde_json::Value) {
     println!(
-        "FrilAdd doctor {} on {}-{}",
+        "Fril doctor {} on {}-{}",
         data["version"].as_str().unwrap_or(""),
         data["platform"]["os"].as_str().unwrap_or(""),
         data["platform"]["arch"].as_str().unwrap_or("")

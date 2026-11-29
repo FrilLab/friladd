@@ -799,7 +799,7 @@ fn check_created_identity(
         && !same_file::is_same_file(target, staged).map_err(|e| fs_error(target, e))?
     {
         return Err(format!(
-            "Cannot prove that FrilAdd created {}",
+            "Cannot prove that Fril created {}",
             target.display()
         ));
     }

@@ -53,7 +53,7 @@ try {
     consumer,
   );
   assert.equal(install.status, 0, `${install.stdout}\n${install.stderr}`);
-  const installedPackage = path.join(consumer, 'node_modules', 'friladd');
+  const installedPackage = path.join(consumer, 'node_modules', 'fril');
   assert.equal(
     fs.existsSync(path.join(installedPackage, 'registry')),
     false,
@@ -62,6 +62,7 @@ try {
   const packedPackage = JSON.parse(
     fs.readFileSync(path.join(installedPackage, 'package.json'), 'utf8'),
   );
+  assert.equal(packedPackage.name, 'fril');
   assert.deepEqual(packedPackage.bin, {
     fril: 'bin/fril.js',
     friladd: 'bin/friladd.js',
@@ -80,7 +81,7 @@ try {
     assert.deepEqual(nativeExecutables, supportedExecutables);
   }
   const configDir = path.join(tempRoot, 'global-config');
-  const invoke = (args, cwd = consumer, command = 'friladd') =>
+  const invoke = (args, cwd = consumer, command = 'fril') =>
     run('npm', ['exec', '--yes', '--', command, ...args], cwd, {
       FRILADD_CONFIG_DIR: configDir,
     });
@@ -121,18 +122,29 @@ try {
     }
   }
 
-  const npxHelp = run('npx', ['friladd', '--help'], consumer, {
+  const npxHelp = run('npx', ['fril', '--help'], consumer, {
     FRILADD_CONFIG_DIR: configDir,
   });
   assert.equal(npxHelp.status, 0, `${npxHelp.stdout}\n${npxHelp.stderr}`);
-  assert.match(npxHelp.stdout, /Usage: friladd <COMMAND>/);
+  assert.match(npxHelp.stdout, /Usage: fril <COMMAND>/);
   const npmExecHelp = run(
-    'npm', ['exec', '--yes', '--package=friladd', '--', 'fril', '--help'],
+    'npm', ['exec', '--yes', '--package=fril', '--', 'fril', '--help'],
     consumer,
     { FRILADD_CONFIG_DIR: configDir },
   );
   assert.equal(npmExecHelp.status, 0, `${npmExecHelp.stdout}\n${npmExecHelp.stderr}`);
   assert.match(npmExecHelp.stdout, /Usage: fril <COMMAND>/);
+  const clean = path.join(tempRoot, 'npx-consumer');
+  fs.mkdirSync(clean);
+  const npxVersion = run('npx', ['--yes', path.resolve(tarball), '--version'], clean, {
+    FRILADD_CONFIG_DIR: configDir,
+    npm_config_cache: path.join(tempRoot, 'npx-cache'),
+  });
+  assert.equal(npxVersion.status, 0, npxVersion.stderr);
+  assert.equal(npxVersion.stdout.trim(), `fril ${packageVersion}`);
+  assert.equal(npxVersion.stderr, '');
+  assert.deepEqual(fs.readdirSync(clean), []);
+
   const pnpmTarball = path.join(os.tmpdir(), `f-${process.pid}.tgz`);
   fs.copyFileSync(path.resolve(tarball), pnpmTarball);
   try {
@@ -219,7 +231,7 @@ try {
 
   const npxProject = path.join(consumer, 'npx-project');
   fs.mkdirSync(npxProject);
-  const npxCopy = run('npx', ['friladd', 'add', 'envelope-reveal', '--registry', testRegistry, '--project', npxProject], consumer, {
+  const npxCopy = run('npx', ['fril', 'add', 'envelope-reveal', '--registry', testRegistry, '--project', npxProject], consumer, {
     FRILADD_CONFIG_DIR: configDir,
   });
   assert.equal(npxCopy.status, 0, `${npxCopy.stdout}

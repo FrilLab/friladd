@@ -3,11 +3,6 @@ use std::path::{Path, PathBuf};
 
 pub const MAX_EFFECTIVE_REGISTRIES: usize = 64;
 
-pub struct Resolution<'a> {
-    pub manifest: String,
-    pub item: &'a str,
-}
-
 pub struct RegistrySelection {
     pub manifest: String,
     pub alias: Option<String>,
@@ -62,30 +57,6 @@ pub fn effective_registries(
         .collect()
 }
 
-pub fn resolve_add<'a>(
-    component: &'a str,
-    explicit: Option<&str>,
-    project: &Path,
-    global: &Path,
-) -> Result<Resolution<'a>, String> {
-    let (alias, item) = match component.split_once('/') {
-        Some((alias, item)) if !alias.is_empty() && !item.is_empty() && !item.contains('/') => {
-            (Some(alias), item)
-        }
-        None if !component.is_empty() => (None, component),
-        _ => return Err("Invalid component identifier; use item or registry/item".into()),
-    };
-    if alias.is_some() && explicit.is_some() {
-        return Err(
-            "A qualified registry/item identifier cannot be combined with --registry".into(),
-        );
-    }
-    let manifest = resolve_registry(explicit, alias, project, global)?.ok_or_else(|| {
-        "No default registry is configured.\n\nRegister a project registry:\n  fril registry add <name> <url> --default\n\nOr register one globally:\n  fril registry add <name> <url> --global --default".to_string()
-    })?;
-    Ok(Resolution { manifest, item })
-}
-
 pub fn resolve_list(
     explicit: Option<&str>,
     alias: Option<&str>,
@@ -111,18 +82,6 @@ pub fn resolve_optional_default(
     global: &Path,
 ) -> Result<Option<RegistrySelection>, String> {
     resolve_registry_selection(None, None, project, global)
-}
-
-fn resolve_registry(
-    explicit: Option<&str>,
-    alias: Option<&str>,
-    project: &Path,
-    global: &Path,
-) -> Result<Option<String>, String> {
-    Ok(
-        resolve_registry_selection(explicit, alias, project, global)?
-            .map(|selection| selection.manifest),
-    )
 }
 
 pub fn resolve_registry_selection(
