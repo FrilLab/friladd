@@ -301,7 +301,10 @@ pub fn fetch_verified_manifest(
         approved_repository,
         crate::registry::MAX_MANIFEST_BYTES,
     )?;
-    let actual = format!("{:x}", Sha256::digest(&bytes));
+    let actual = Sha256::digest(&bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     if actual != expected_sha256 {
         return Err("Public registry manifest does not match its reviewed SHA-256 digest".into());
     }

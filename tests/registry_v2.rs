@@ -26,7 +26,10 @@ fn parse(data: &Value) -> Result<RegistryV2, String> {
 #[test]
 fn examples_round_trip_and_pin_the_exact_binary_snapshot() {
     let assets = fs::read(fixture("assets")).unwrap();
-    let digest = format!("{:x}", Sha256::digest(&assets));
+    let digest = Sha256::digest(&assets)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     let components = fs::read_to_string(fixture("components")).unwrap();
     let manifest = RegistryV2::parse(&components).unwrap();
     let item = manifest.select("model-link", Some("1.0.0")).unwrap();
@@ -237,7 +240,7 @@ fn cli_reads_provider_fixtures_and_verifies_sizes() {
     let mut data = asset();
     let payload = b"asset";
     data["items"][0]["files"] = json!([{
-        "source":"file.bin","target":"asset.bin","sha256":format!("{:x}", Sha256::digest(payload)),"size":2
+        "source":"file.bin","target":"asset.bin","sha256":Sha256::digest(payload).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":2
     }]);
     data["items"][0]["license"] = Value::Null;
     fs::write(manifest.path().join("file.bin"), payload).unwrap();

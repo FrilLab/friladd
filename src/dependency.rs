@@ -454,7 +454,10 @@ mod tests {
             }]
         })
         .to_string();
-        let digest = format!("{:x}", sha2::Sha256::digest(external.as_bytes()));
+        let digest = sha2::Sha256::digest(external.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         let root_dir = tempfile::tempdir().unwrap();
         let root_manifest = root_dir.path().join("root.json");
         fs::write(
