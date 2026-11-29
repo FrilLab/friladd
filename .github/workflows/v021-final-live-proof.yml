@@ -1,15 +1,15 @@
-name: v0.2.1 packed production qualification
+name: v0.2.2 packed production qualification
 on:
   push:
-    branches: [codex/v021-final-live-proof]
+    branches: [codex/v022-final-live-proof]
 permissions:
   actions: read
   contents: read
 env:
-  CANDIDATE_RUN: '46244745793'
-  CANDIDATE_BRANCH: main
-  CANDIDATE_SHA: fa14ceef4184643307a227a1b7a3626798394cfe
-  CANDIDATE_DIGEST: 3218149179342da98954022da1be01a5753b010adbb1e4a197d16f801537c782
+  CANDIDATE_RUN: '46249236982'
+  CANDIDATE_BRANCH: mors119/release-v0-2-2
+  CANDIDATE_SHA: 6a6d3aa5bb8fa4cd662b878b6a93db9d979900fb
+  CANDIDATE_DIGEST: d1f6db406a370ded3b311d197393e3b19538da91c76330fea17ccdbb57b76f59
 jobs:
   production-smoke:
     runs-on: ubuntu-22.04
@@ -29,7 +29,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.CANDIDATE_RUN }}
-          name: fril-npm-tarball
+          name: frilx-npm-tarball
           path: ${{ runner.temp }}/candidate
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -42,7 +42,7 @@ jobs:
             gh release download v0.2.0 -R FrilLab/friladd -p friladd-x86_64-unknown-linux-gnu -p SHA256SUMS
             grep '  friladd-x86_64-unknown-linux-gnu$' SHA256SUMS | sha256sum -c
             chmod u+x friladd-x86_64-unknown-linux-gnu)
-          candidate="$RUNNER_TEMP/candidate/fril-0.2.1.tgz"
+          candidate="$RUNNER_TEMP/candidate/frilx-0.2.2.tgz"
           printf '%s  %s\n' "$CANDIDATE_DIGEST" "$candidate" | sha256sum -c
           cp -R .github/live-proof/{browser-tool,consumer-template} "$proof"
           touch "$proof"/{user,global}.npmrc
