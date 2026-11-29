@@ -372,6 +372,21 @@ fn another_process_cannot_mutate_during_a_lock() {
     apply(root.path(), plan(root.path(), None, NEW)).unwrap();
 }
 
+#[cfg(unix)]
+#[test]
+fn dropping_project_unlocks_legacy_file_even_when_a_duplicate_descriptor_is_open() {
+    let root = tempdir().unwrap();
+    let root = lockfile::canonical_project(root.path()).unwrap();
+    apply(&root, plan(&root, None, OLD)).unwrap();
+    let project = Project::open(root.clone()).unwrap();
+    let duplicate = project.legacy_lock.as_ref().unwrap().try_clone().unwrap();
+    let legacy = File::open(root.join(STATE).join(MUTATION_LOCK)).unwrap();
+    assert!(FileExt::try_lock_exclusive(&legacy).is_err());
+    drop(project);
+    FileExt::try_lock_exclusive(&legacy).unwrap();
+    drop(duplicate);
+}
+
 #[test]
 fn copy_recovery_handles_termination_on_either_side_of_commit() {
     for checkpoint in [
