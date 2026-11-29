@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.1 candidate
+## 0.2.2
+
+- Unify the public product identity under **FrilX** (`frilx`) after npm rejected the unscoped `fril` package name with `E403`.
+- Make `frilx` the canonical npm package and primary CLI executable (`npx frilx`, `npm install -g frilx`, `frilx`).
+- Preserve `fril` and `friladd` as backward-compatible Cargo, native release, and npm executable aliases sharing the same CLI implementation, exit codes, and security guarantees.
+- Preserve the internal `friladd` Rust crate and GitHub repository names, `.friladd.json`, `friladd.lock.json`, `.friladd/` state, `FRILADD_*` environment variables, Registry v1/v2 schemas, and FrilRegistry/FrilCraft/FrilAssets/FrilRemotion product names.
+- The [release record](docs/releases/v0.2.2.md) documents initial `frilx` npm publication, public verification, Trusted Publishing setup, legacy `friladd` deprecation, and the maintenance transition.
+
+## 0.2.1
 
 - Make `fril` the canonical npm package and `npx fril` the one-off command. The `friladd` executable remains available from the same package.
 - Resolve unqualified `info` and `add` to a unique exact item ID among active official providers when no registry is selected or configured as default. Ambiguities report qualified install commands.

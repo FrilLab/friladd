@@ -53,7 +53,7 @@ try {
     consumer,
   );
   assert.equal(install.status, 0, `${install.stdout}\n${install.stderr}`);
-  const installedPackage = path.join(consumer, 'node_modules', 'fril');
+  const installedPackage = path.join(consumer, 'node_modules', 'frilx');
   assert.equal(
     fs.existsSync(path.join(installedPackage, 'registry')),
     false,
@@ -62,8 +62,9 @@ try {
   const packedPackage = JSON.parse(
     fs.readFileSync(path.join(installedPackage, 'package.json'), 'utf8'),
   );
-  assert.equal(packedPackage.name, 'fril');
+  assert.equal(packedPackage.name, 'frilx');
   assert.deepEqual(packedPackage.bin, {
+    frilx: 'bin/frilx.js',
     fril: 'bin/fril.js',
     friladd: 'bin/friladd.js',
   });
@@ -76,32 +77,38 @@ try {
   ];
   assert.ok(nativeExecutables.length >= 1 && nativeExecutables.length <= supportedExecutables.length);
   assert.ok(nativeExecutables.every((name) => supportedExecutables.includes(name)));
-  assert.ok(nativeExecutables.every((name) => !name.startsWith('fril-')));
+  assert.ok(nativeExecutables.every((name) => !name.startsWith('fril-') && !name.startsWith('frilx-')));
   if (nativeExecutables.length === supportedExecutables.length) {
     assert.deepEqual(nativeExecutables, supportedExecutables);
   }
   const configDir = path.join(tempRoot, 'global-config');
-  const invoke = (args, cwd = consumer, command = 'fril') =>
+  const invoke = (args, cwd = consumer, command = 'frilx') =>
     run('npm', ['exec', '--yes', '--', command, ...args], cwd, {
       FRILADD_CONFIG_DIR: configDir,
     });
 
   const packageVersion = packedPackage.version;
-  const version = invoke(['--version'], consumer, 'fril');
+  const version = invoke(['--version'], consumer, 'frilx');
   const legacyVersion = invoke(['--version'], consumer, 'friladd');
+  const aliasVersion = invoke(['--version'], consumer, 'fril');
+  assert.equal(aliasVersion.status, 0, aliasVersion.stderr);
+  assert.equal(aliasVersion.stdout.trim(), `fril ${packageVersion}`);
   assert.equal(version.status, 0, version.stderr);
   assert.equal(legacyVersion.status, 0, legacyVersion.stderr);
-  assert.equal(version.stdout.trim(), `fril ${packageVersion}`);
+  assert.equal(version.stdout.trim(), `frilx ${packageVersion}`);
   assert.equal(legacyVersion.stdout.trim(), `friladd ${packageVersion}`);
 
-  const help = invoke(['--help'], consumer, 'fril');
+  const help = invoke(['--help'], consumer, 'frilx');
   const legacyHelp = invoke(['--help'], consumer, 'friladd');
+  const aliasHelp = invoke(['--help'], consumer, 'fril');
+  assert.equal(aliasHelp.status, 0, aliasHelp.stderr);
+  assert.match(aliasHelp.stdout, /Usage: fril <COMMAND>/);
   assert.equal(help.status, 0, help.stderr);
   assert.equal(legacyHelp.status, 0, legacyHelp.stderr);
-  assert.match(help.stdout, /Usage: fril <COMMAND>/);
+  assert.match(help.stdout, /Usage: frilx <COMMAND>/);
   assert.match(legacyHelp.stdout, /Usage: friladd <COMMAND>/);
   assert.match(help.stdout, /Distribute selected source files with optional lifecycle management/);
-  for (const name of ['fril', 'friladd']) {
+  for (const name of ['frilx', 'fril', 'friladd']) {
     const unknown = invoke(['not-a-command'], consumer, name);
     assert.equal(unknown.status, 2, `${name}: ${unknown.stderr}`);
     assert.equal(unknown.stdout, '');
@@ -115,25 +122,25 @@ try {
     ['restore'], ['doctor'],
   ];
   for (const commandArgs of commands) {
-    for (const name of ['fril', 'friladd']) {
+    for (const name of ['frilx', 'fril', 'friladd']) {
       const result = invoke([...commandArgs, '--help'], consumer, name);
       assert.equal(result.status, 0, `${name} ${commandArgs.join(' ')}: ${result.stderr}`);
       assert.match(result.stdout, new RegExp(`Usage: ${name}\\b`));
     }
   }
 
-  const npxHelp = run('npx', ['fril', '--help'], consumer, {
+  const npxHelp = run('npx', ['frilx', '--help'], consumer, {
     FRILADD_CONFIG_DIR: configDir,
   });
   assert.equal(npxHelp.status, 0, `${npxHelp.stdout}\n${npxHelp.stderr}`);
-  assert.match(npxHelp.stdout, /Usage: fril <COMMAND>/);
+  assert.match(npxHelp.stdout, /Usage: frilx <COMMAND>/);
   const npmExecHelp = run(
-    'npm', ['exec', '--yes', '--package=fril', '--', 'fril', '--help'],
+    'npm', ['exec', '--yes', '--package=frilx', '--', 'frilx', '--help'],
     consumer,
     { FRILADD_CONFIG_DIR: configDir },
   );
   assert.equal(npmExecHelp.status, 0, `${npmExecHelp.stdout}\n${npmExecHelp.stderr}`);
-  assert.match(npmExecHelp.stdout, /Usage: fril <COMMAND>/);
+  assert.match(npmExecHelp.stdout, /Usage: frilx <COMMAND>/);
   const clean = path.join(tempRoot, 'npx-consumer');
   fs.mkdirSync(clean);
   const packageSpec = pathToFileURL(path.resolve(tarball)).href;
@@ -143,7 +150,7 @@ try {
     npm_config_update_notifier: 'false',
   });
   assert.equal(npxVersion.status, 0, npxVersion.stderr);
-  assert.equal(npxVersion.stdout.trim(), `fril ${packageVersion}`);
+  assert.equal(npxVersion.stdout.trim(), `frilx ${packageVersion}`);
   assert.equal(npxVersion.stderr, '');
   assert.deepEqual(fs.readdirSync(clean), []);
 
@@ -151,12 +158,12 @@ try {
   fs.copyFileSync(path.resolve(tarball), pnpmTarball);
   try {
     const pnpmDlxHelp = run(
-      'pnpm', ['dlx', `--package=${pnpmTarball}`, 'fril', '--help'],
+      'pnpm', ['dlx', `--package=${pnpmTarball}`, 'frilx', '--help'],
       consumer,
       { FRILADD_CONFIG_DIR: configDir },
     );
     assert.equal(pnpmDlxHelp.status, 0, `${pnpmDlxHelp.stdout}\n${pnpmDlxHelp.stderr}`);
-    assert.match(pnpmDlxHelp.stdout, /Usage: fril <COMMAND>/);
+    assert.match(pnpmDlxHelp.stdout, /Usage: frilx <COMMAND>/);
   } finally {
     fs.rmSync(pnpmTarball, { force: true });
   }
@@ -168,9 +175,10 @@ try {
   );
   assert.equal(globalInstall.status, 0, `${globalInstall.stdout}\n${globalInstall.stderr}`);
   const globalBin = path.join(globalPrefix, process.platform === 'win32' ? '' : 'bin');
-  const globalFril = path.join(globalBin, process.platform === 'win32' ? 'fril.cmd' : 'fril');
+  const globalFril = path.join(globalBin, process.platform === 'win32' ? 'frilx.cmd' : 'frilx');
   const globalFriladd = path.join(globalBin, process.platform === 'win32' ? 'friladd.cmd' : 'friladd');
-  for (const [executable, expected] of [[globalFril, `fril ${packageVersion}`], [globalFriladd, `friladd ${packageVersion}`]]) {
+  const globalFrilAlias = path.join(globalBin, process.platform === 'win32' ? 'fril.cmd' : 'fril');
+  for (const [executable, expected] of [[globalFril, `frilx ${packageVersion}`], [globalFrilAlias, `fril ${packageVersion}`], [globalFriladd, `friladd ${packageVersion}`]]) {
     const result = run(executable, ['--version'], consumer, { FRILADD_CONFIG_DIR: configDir });
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
     assert.equal(result.stdout.trim(), expected);
@@ -202,7 +210,7 @@ try {
     testRegistry,
     '--project',
     project,
-  ], consumer, 'fril');
+  ], consumer, 'frilx');
   assert.equal(add.status, 0, `${add.stdout}\n${add.stderr}`);
   for (const [source, target] of [
     ['EnvelopeReveal.tsx', 'src/components/envelope-reveal/EnvelopeReveal.tsx'],
@@ -233,7 +241,7 @@ try {
 
   const npxProject = path.join(consumer, 'npx-project');
   fs.mkdirSync(npxProject);
-  const npxCopy = run('npx', ['fril', 'add', 'envelope-reveal', '--registry', testRegistry, '--project', npxProject], consumer, {
+  const npxCopy = run('npx', ['frilx', 'add', 'envelope-reveal', '--registry', testRegistry, '--project', npxProject], consumer, {
     FRILADD_CONFIG_DIR: configDir,
   });
   assert.equal(npxCopy.status, 0, `${npxCopy.stdout}
@@ -262,13 +270,13 @@ ${globalManaged.stderr}`);
   assert.equal(addByLegacy.status, 0, `${addByLegacy.stdout}\n${addByLegacy.stderr}`);
   const firstManagedFile = path.join(managedProject, 'src/components/envelope-reveal/EnvelopeReveal.tsx');
   fs.unlinkSync(firstManagedFile);
-  const restoreByPrimary = invoke(['restore', 'envelope-reveal', '--project', managedProject], consumer, 'fril');
+  const restoreByPrimary = invoke(['restore', 'envelope-reveal', '--project', managedProject], consumer, 'frilx');
   assert.equal(restoreByPrimary.status, 0, `${restoreByPrimary.stdout}\n${restoreByPrimary.stderr}`);
   assert.equal(fs.readFileSync(firstManagedFile, 'utf8'), fs.readFileSync(path.join(repoRoot, 'registry/fixtures/envelope-reveal/EnvelopeReveal.tsx'), 'utf8'));
   const finalStatus = invoke(['status', '--project', managedProject, '--json'], consumer, 'friladd');
   assert.equal(finalStatus.status, 0, finalStatus.stderr);
   assert.equal(JSON.parse(finalStatus.stdout).data.counts.unchanged, 2);
-  const removeByPrimary = invoke(['remove', 'envelope-reveal', '--project', managedProject], consumer, 'fril');
+  const removeByPrimary = invoke(['remove', 'envelope-reveal', '--project', managedProject], consumer, 'frilx');
   assert.equal(removeByPrimary.status, 0, `${removeByPrimary.stdout}\n${removeByPrimary.stderr}`);
 
   const makeV2Registry = (directory, version, content) => {
@@ -300,7 +308,7 @@ ${globalManaged.stderr}`);
   const v2RegistryTwo = makeV2Registry(path.join(consumer, 'v2-two'), '2.0.0', 'two');
   const v2Project = path.join(consumer, 'v2-alias-project');
   fs.mkdirSync(v2Project);
-  const v2Add = invoke(['add', 'sample', '--managed', '--registry', v2RegistryOne, '--project', v2Project], consumer, 'fril');
+  const v2Add = invoke(['add', 'sample', '--managed', '--registry', v2RegistryOne, '--project', v2Project], consumer, 'frilx');
   assert.equal(v2Add.status, 0, `${v2Add.stdout}\n${v2Add.stderr}`);
   const v2Update = invoke(['update', 'sample', '--registry', v2RegistryTwo, '--project', v2Project], consumer, 'friladd');
   assert.equal(v2Update.status, 0, `${v2Update.stdout}\n${v2Update.stderr}`);
@@ -379,13 +387,13 @@ ${globalManaged.stderr}`);
   ]) {
     const result = invoke([
       'registry', 'add', alias, manifest, '--global', ...(isDefault ? ['--default'] : []),
-    ], consumer, alias === 'registry-a' ? 'fril' : 'friladd');
+    ], consumer, alias === 'registry-a' ? 'frilx' : 'friladd');
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   }
   const globalList = invoke(['registry', 'list', '--global']);
   assert.equal(globalList.status, 0, globalList.stderr);
   assert.match(globalList.stdout, /registry-a.*global.*default/s);
-  const registryJsonPrimary = invoke(['registry', 'list', '--global', '--json'], consumer, 'fril');
+  const registryJsonPrimary = invoke(['registry', 'list', '--global', '--json'], consumer, 'frilx');
   const registryJsonLegacy = invoke(['registry', 'list', '--global', '--json'], consumer, 'friladd');
   assert.equal(registryJsonPrimary.status, 0, registryJsonPrimary.stderr);
   assert.equal(registryJsonLegacy.status, 0, registryJsonLegacy.stderr);

@@ -12,6 +12,7 @@ fn binary() -> &'static str {
 #[test]
 fn native_binary_aliases_have_their_own_names_and_the_same_error_contract() {
     for (executable, name) in [
+        (env!("CARGO_BIN_EXE_frilx"), "frilx"),
         (env!("CARGO_BIN_EXE_fril"), "fril"),
         (env!("CARGO_BIN_EXE_friladd"), "friladd"),
     ] {
@@ -27,7 +28,7 @@ fn native_binary_aliases_have_their_own_names_and_the_same_error_contract() {
         assert_eq!(help.status.code(), Some(0));
         let help = String::from_utf8(help.stdout).unwrap();
         assert!(help.contains(&format!("Usage: {name} <COMMAND>")));
-        assert!(help.contains("Example: fril add sample"));
+        assert!(help.contains("Example: frilx add sample"));
 
         let invalid = Command::new(executable)
             .arg("invalid-command")
@@ -1949,7 +1950,7 @@ fn subcommand_help_and_ambiguous_flags_follow_the_contract() {
         assert!(output.stderr.is_empty(), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         assert!(stdout.contains("Usage: friladd"), "{stdout}");
-        assert!(stdout.contains("Example: fril"), "{stdout}");
+        assert!(stdout.contains("Example: frilx"), "{stdout}");
         if *command != ["registry"] {
             assert!(stdout.contains("--project"), "{stdout}");
         }

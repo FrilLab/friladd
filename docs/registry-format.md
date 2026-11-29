@@ -1,8 +1,8 @@
-# FrilAdd Registry Manifest, Schema 1
+# FrilX Registry Manifest, Schema 1
 
 This document describes `registry.json`, the component manifest. Registry aliases and defaults live in the separate `.friladd.json` client configuration documented in the repository README; that configuration does not change this manifest schema.
 
-Use `fril` for registry commands. The backward-compatible `friladd` alias reads and writes the same registry configuration and does not change Registry v1 or v2 manifest formats.
+Use `frilx` for registry commands. The backward-compatible `fril` and `friladd` aliases read and write the same registry configuration and do not change Registry v1 or v2 manifest formats.
 
 A registry is a UTF-8 JSON file. `schemaVersion` must be the integer `1`. The root object contains exactly `schemaVersion`, `name`, and `items`. Each item contains exactly `name`, `description`, and `files`; each file contains exactly `source`, `target`, and `sha256`.
 
@@ -38,7 +38,7 @@ A registry is a UTF-8 JSON file. `schemaVersion` must be the integer `1`. The ro
 - File paths are nonempty relative slash-separated paths. Every segment uses ASCII letters, digits, `.`, `_`, or `-`, and may not be empty, `.` or `..`, end in a dot, or use a Windows reserved device name such as `NUL`. Backslashes, colons, URL syntax, absolute paths, and platform-specific drive/UNC forms are invalid. These rules keep the same manifest portable on macOS, Linux, and Windows.
 - `source` is resolved from the directory containing a local manifest, or relative to the remote manifest URL. Remote manifest source paths stay on the manifest's HTTPS origin. Sources are regular files; local symlinks are rejected.
 - `target` is resolved from the selected project root. Within each item, target paths must be unique case-insensitively, share consistent directory spelling, and have no file/directory prefix collisions. VCS and tool metadata segments are reserved at any depth. Symlink path components and non-regular existing destinations are rejected. Existing regular files are conflicts and are never overwritten.
-- `sha256` is exactly 64 hexadecimal characters. FrilAdd verifies the bytes after acquisition and before any destination directories are created.
+- `sha256` is exactly 64 hexadecimal characters. FrilX verifies the bytes after acquisition and before any destination directories are created.
 - Remote manifests use HTTPS only. A request follows at most four redirects and requires the original HTTPS origin throughout. Registry manifests are capped at 1 MiB; Registry v1 file content retains the 10 MiB cap. Registry v2 has a 100 MiB per-file cap and a 512 MiB operation staging cap.
 
 The manifest format is a simple source-file list, not a package format. It does not declare package-manager dependencies, run scripts, or offer version resolution. SHA-256 protects the declared content from accidental or intermediate alteration, but it does not authenticate who published the manifest.
