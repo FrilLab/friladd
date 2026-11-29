@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const [tarball] = process.argv.slice(2);
 if (!tarball) {
@@ -136,9 +136,11 @@ try {
   assert.match(npmExecHelp.stdout, /Usage: fril <COMMAND>/);
   const clean = path.join(tempRoot, 'npx-consumer');
   fs.mkdirSync(clean);
-  const npxVersion = run('npx', ['--yes', path.resolve(tarball), '--version'], clean, {
+  const packageSpec = pathToFileURL(path.resolve(tarball)).href;
+  const npxVersion = run('npx', ['--yes', packageSpec, '--version'], clean, {
     FRILADD_CONFIG_DIR: configDir,
     npm_config_cache: path.join(tempRoot, 'npx-cache'),
+    npm_config_update_notifier: 'false',
   });
   assert.equal(npxVersion.status, 0, npxVersion.stderr);
   assert.equal(npxVersion.stdout.trim(), `fril ${packageVersion}`);
