@@ -398,7 +398,11 @@ fn copy_verified(
             expected_size.unwrap_or_default()
         ));
     }
-    let digest = format!("{:x}", hasher.finalize());
+    let digest = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     if !digest.eq_ignore_ascii_case(expected_sha256) {
         return Err(format!(
             "SHA-256 mismatch for {label}: expected {expected_sha256}, got {digest}"
@@ -871,7 +875,10 @@ mod tests {
         }
 
         let bytes: Vec<_> = (0..256 * 1024).map(|index| (index % 251) as u8).collect();
-        let expected = format!("{:x}", Sha256::digest(&bytes));
+        let expected = Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         let mut output = Vec::new();
         let (size, digest) = copy_verified(
             &mut Chunked(&bytes),
@@ -894,7 +901,10 @@ mod tests {
             &mut &b"short"[..],
             &mut truncated,
             10,
-            &format!("{:x}", Sha256::digest(b"short")),
+            &Sha256::digest(b"short")
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             Some(6),
             "fixture",
         )
@@ -906,7 +916,10 @@ mod tests {
             &mut &b"too long"[..],
             &mut oversized,
             4,
-            &format!("{:x}", Sha256::digest(b"too long")),
+            &Sha256::digest(b"too long")
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             None,
             "fixture",
         )
@@ -933,7 +946,10 @@ mod tests {
             &mut &b"asset"[..],
             &mut BrokenWriter,
             10,
-            &format!("{:x}", Sha256::digest(b"asset")),
+            &Sha256::digest(b"asset")
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             None,
             "fixture",
         )
@@ -1026,8 +1042,9 @@ mod tests {
         let generated = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
         let certificate_der = generated.cert.der().clone();
         let client_root = Certificate::from_der(certificate_der.as_ref()).unwrap();
-        let private_key =
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(generated.key_pair.serialize_der()));
+        let private_key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            generated.signing_key.serialize_der(),
+        ));
         let config = ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(vec![certificate_der], private_key)
@@ -1209,7 +1226,10 @@ mod tests {
         use crate::planner::{InstallationPlan, PlannedFile};
 
         let contents: Vec<u8> = (0..512 * 1024).map(|index| (index % 239) as u8).collect();
-        let digest = format!("{:x}", Sha256::digest(&contents));
+        let digest = Sha256::digest(&contents)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         let (mut manifest_url, root, server) = https_fixture("200 OK", usize::MAX, "", &contents);
         manifest_url.set_path("/registry.json");
         let plan = InstallationPlan {

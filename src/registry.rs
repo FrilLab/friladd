@@ -174,7 +174,10 @@ fn parse_manifest_bytes(
         registry,
         source,
         v2,
-        manifest_sha256: format!("{:x}", Sha256::digest(&bytes)),
+        manifest_sha256: Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>(),
     })
 }
 

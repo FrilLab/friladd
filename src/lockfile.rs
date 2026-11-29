@@ -103,7 +103,10 @@ impl Default for Lock {
 impl Content {
     pub fn of(bytes: &[u8]) -> Self {
         Self {
-            sha256: format!("{:x}", Sha256::digest(bytes)),
+            sha256: Sha256::digest(bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             size: bytes.len() as u64,
         }
     }

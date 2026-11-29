@@ -215,7 +215,10 @@ fn write_lock(project: &Path, targets: &[(&str, &[u8])]) {
             provider_id: provider_id.clone(),
             declared_source: manifest.into(),
             resolved_source: manifest.into(),
-            manifest_sha256: format!("{:x}", Sha256::digest(b"manifest")),
+            manifest_sha256: Sha256::digest(b"manifest")
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             public_identity: None,
         }],
         items: vec![Item {
@@ -223,7 +226,10 @@ fn write_lock(project: &Path, targets: &[(&str, &[u8])]) {
             item_id: "sample".into(),
             version: None,
             manifest_source: manifest.into(),
-            manifest_sha256: format!("{:x}", Sha256::digest(b"manifest")),
+            manifest_sha256: Sha256::digest(b"manifest")
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>(),
             target_root: None,
             dependencies: Vec::new(),
             files,
@@ -1194,7 +1200,10 @@ fn unqualified_duplicate_item_ids_require_a_provider_selector() {
         provider_id: provider_id.clone(),
         declared_source: manifest.into(),
         resolved_source: manifest.into(),
-        manifest_sha256: format!("{:x}", Sha256::digest(b"other manifest")),
+        manifest_sha256: Sha256::digest(b"other manifest")
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>(),
         public_identity: None,
     });
     lock.items.push(Item {
@@ -1202,7 +1211,10 @@ fn unqualified_duplicate_item_ids_require_a_provider_selector() {
         item_id: "sample".into(),
         version: None,
         manifest_source: manifest.into(),
-        manifest_sha256: format!("{:x}", Sha256::digest(b"other manifest")),
+        manifest_sha256: Sha256::digest(b"other manifest")
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>(),
         target_root: None,
         dependencies: Vec::new(),
         files: vec![OwnedFile {
@@ -2096,7 +2108,10 @@ fn malformed_and_ambiguous_configs_fail_without_changes() {
 
 fn manifest_with_targets(targets: &[&str]) -> serde_json::Value {
     use sha2::{Digest, Sha256};
-    let hash = format!("{:x}", Sha256::digest(b"asset"));
+    let hash = Sha256::digest(b"asset")
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     serde_json::json!({
         "schemaVersion":1,
         "name":"test",
@@ -2657,7 +2672,10 @@ fn restore_recreates_exact_locked_bytes_and_refuses_changed_source() {
     let manifest = provider.path().join("registry.json");
     let source = manifest.to_str().unwrap().to_owned();
     fs::write(provider.path().join("source.bin"), b"\0exact\xffbytes").unwrap();
-    let hash = format!("{:x}", sha2::Sha256::digest(b"\0exact\xffbytes"));
+    let hash = sha2::Sha256::digest(b"\0exact\xffbytes")
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     fs::write(
         &manifest,
         serde_json::json!({
@@ -2731,7 +2749,10 @@ fn update_requires_explicit_v2_downgrade_confirmation() {
     let manifest = provider.path().join("registry-v2.json");
     let source = manifest.to_str().unwrap().to_owned();
     fs::write(provider.path().join("asset.bin"), b"v2!").unwrap();
-    let hash = format!("{:x}", sha2::Sha256::digest(b"v2!"));
+    let hash = sha2::Sha256::digest(b"v2!")
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     let write_manifest = |version: &str| {
         fs::write(
             &manifest,
@@ -2791,7 +2812,10 @@ fn update_preserves_repeated_source_target_declarations() {
     let manifest = provider.path().join("registry.json");
     let source = manifest.to_str().unwrap().to_owned();
     fs::write(provider.path().join("shared.bin"), b"same bytes").unwrap();
-    let hash = format!("{:x}", sha2::Sha256::digest(b"same bytes"));
+    let hash = sha2::Sha256::digest(b"same bytes")
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     fs::write(
         &manifest,
         serde_json::json!({
@@ -2854,8 +2878,14 @@ fn v2_large_binary_streams_through_verified_staging_and_v1_cap_is_preserved() {
         .collect();
     fs::write(provider.path().join("model.glb"), &data).unwrap();
     fs::write(provider.path().join("albedo.png"), &texture).unwrap();
-    let digest = format!("{:x}", sha2::Sha256::digest(&data));
-    let texture_digest = format!("{:x}", sha2::Sha256::digest(&texture));
+    let digest = sha2::Sha256::digest(&data)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let texture_digest = sha2::Sha256::digest(&texture)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     let v2_manifest = provider.path().join("registry-v2.json");
     fs::write(
         &v2_manifest,
@@ -2980,7 +3010,7 @@ fn add_resolves_and_commits_a_cross_registry_dependency_graph_atomically() {
             "id": "model", "version": "1.0.0", "kind": "asset",
             "files": [{
                 "source": "model.glb", "target": "models/model.glb",
-                "sha256": format!("{:x}", Sha256::digest(asset_bytes)),
+                "sha256": Sha256::digest(asset_bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
                 "size": asset_bytes.len()
             }]
         }]
@@ -2999,13 +3029,13 @@ fn add_resolves_and_commits_a_cross_registry_dependency_graph_atomically() {
                 "id": "widget", "version": "1.0.0", "kind": "component",
                 "files": [{
                     "source": "widget.tsx", "target": "components/widget.tsx",
-                    "sha256": format!("{:x}", Sha256::digest(component_bytes)),
+                    "sha256": Sha256::digest(component_bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
                     "size": component_bytes.len()
                 }],
                 "dependencies": [{
                     "providerId": "org.example.assets", "itemId": "model",
                     "version": "1.0.0",
-                    "manifestSha256": format!("{:x}", Sha256::digest(&asset_manifest))
+                    "manifestSha256": Sha256::digest(&asset_manifest).iter().map(|byte| format!("{byte:02x}")).collect::<String>()
                 }],
                 "packages": [{"name":"react","spec":"^18.2.0","kind":"peer"}]
             }]
@@ -3241,7 +3271,7 @@ fn dependency_add_rejects_missing_provider_and_cycles_without_project_writes() {
                     "id": "root", "version": "1.0.0", "kind": "component",
                     "files": [{
                         "source":"root.bin", "target":"root.bin",
-                        "sha256":format!("{:x}", Sha256::digest(b"root")), "size":4
+                        "sha256":Sha256::digest(b"root").iter().map(|byte| format!("{byte:02x}")).collect::<String>(), "size":4
                     }],
                     "dependencies": dependencies
                 }]
@@ -3309,7 +3339,7 @@ fn cross_registry_dependency_resolution_rejects_ambiguous_and_stale_snapshots() 
     fs::write(second.path().join("asset.bin"), asset).unwrap();
     let asset_manifest = serde_json::to_vec(&serde_json::json!({
         "schemaVersion":2,"id":"org.example.assets","name":"assets",
-        "items":[{"id":"asset","version":"1.0.0","kind":"asset","files":[{"source":"asset.bin","target":"asset.bin","sha256":format!("{:x}",Sha256::digest(asset)),"size":asset.len()}]}]
+        "items":[{"id":"asset","version":"1.0.0","kind":"asset","files":[{"source":"asset.bin","target":"asset.bin","sha256":Sha256::digest(asset).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":asset.len()}]}]
     }))
     .unwrap();
     let first_manifest = first.path().join("registry.json");
@@ -3324,13 +3354,16 @@ fn cross_registry_dependency_resolution_rejects_ambiguous_and_stale_snapshots() 
             &root_manifest,
             serde_json::to_vec(&serde_json::json!({
                 "schemaVersion":2,"id":"org.example.root","name":"root",
-                "items":[{"id":"root","version":"1.0.0","kind":"component","files":[{"source":"root.bin","target":"root.bin","sha256":format!("{:x}",Sha256::digest(root_file)),"size":root_file.len()}],"dependencies":[{"providerId":"org.example.assets","itemId":"asset","version":"1.0.0","manifestSha256":digest}]}]
+                "items":[{"id":"root","version":"1.0.0","kind":"component","files":[{"source":"root.bin","target":"root.bin","sha256":Sha256::digest(root_file).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":root_file.len()}],"dependencies":[{"providerId":"org.example.assets","itemId":"asset","version":"1.0.0","manifestSha256":digest}]}]
             }))
             .unwrap(),
         )
         .unwrap();
     };
-    let exact_digest = format!("{:x}", Sha256::digest(&asset_manifest));
+    let exact_digest = Sha256::digest(&asset_manifest)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     write_root(exact_digest);
     fs::write(
         project.path().join(".friladd.json"),
@@ -3490,7 +3523,7 @@ fn update_reconciles_the_dependency_graph_in_one_dry_run_and_transaction() {
             "name": "assets",
             "items": [{
                 "id":"model", "version":version, "kind":"asset",
-                "files":[{"source":"model.bin","target":"models/model.bin","sha256":format!("{:x}",Sha256::digest(bytes)),"size":bytes.len()}]
+                "files":[{"source":"model.bin","target":"models/model.bin","sha256":Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":bytes.len()}]
             }]
         }))
         .unwrap()
@@ -3512,8 +3545,8 @@ fn update_reconciles_the_dependency_graph_in_one_dry_run_and_transaction() {
                 "name":"ui",
                 "items":[{
                     "id":"widget", "version":version, "kind":"component",
-                    "files":[{"source":"widget.tsx","target":"components/widget.tsx","sha256":format!("{:x}",Sha256::digest(bytes)),"size":bytes.len()}],
-                    "dependencies":[{"providerId":"org.example.assets","itemId":"model","version":dependency_version,"manifestSha256":format!("{:x}",Sha256::digest(dependency_manifest))}]
+                    "files":[{"source":"widget.tsx","target":"components/widget.tsx","sha256":Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":bytes.len()}],
+                    "dependencies":[{"providerId":"org.example.assets","itemId":"model","version":dependency_version,"manifestSha256":Sha256::digest(dependency_manifest).iter().map(|byte| format!("{byte:02x}")).collect::<String>()}]
                 }]
             }))
             .unwrap(),
@@ -3779,13 +3812,13 @@ fn package_requirement_conflicts_fail_before_any_project_write() {
             "items":[
                 {
                     "id":"component","version":"1.0.0","kind":"component",
-                    "files":[{"source":"component.bin","target":"component.bin","sha256":format!("{:x}",Sha256::digest(b"component")),"size":9}],
+                    "files":[{"source":"component.bin","target":"component.bin","sha256":Sha256::digest(b"component").iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":9}],
                     "dependencies":[{"providerId":"org.example.packages","itemId":"shared","version":"1.0.0"}],
                     "packages":[{"name":"react","spec":"18.2.0","kind":"peer"}]
                 },
                 {
                     "id":"shared","version":"1.0.0","kind":"asset",
-                    "files":[{"source":"dependency.bin","target":"dependency.bin","sha256":format!("{:x}",Sha256::digest(b"dependency")),"size":10}],
+                    "files":[{"source":"dependency.bin","target":"dependency.bin","sha256":Sha256::digest(b"dependency").iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":10}],
                     "packages":[{"name":"react","spec":"18.3.0","kind":"runtime"}]
                 }
             ]
@@ -3837,8 +3870,8 @@ fn graph_install_preserves_distinct_targets_for_a_repeated_source() {
             "items": [{
                 "id": "item", "version": "1.0.0", "kind": "asset",
                 "files": [
-                    {"source":"shared.bin", "target":"first.bin", "sha256":format!("{:x}", Sha256::digest(b"shared bytes")), "size":12},
-                    {"source":"shared.bin", "target":"second.bin", "sha256":format!("{:x}", Sha256::digest(b"shared bytes")), "size":12}
+                    {"source":"shared.bin", "target":"first.bin", "sha256":Sha256::digest(b"shared bytes").iter().map(|byte| format!("{byte:02x}")).collect::<String>(), "size":12},
+                    {"source":"shared.bin", "target":"second.bin", "sha256":Sha256::digest(b"shared bytes").iter().map(|byte| format!("{byte:02x}")).collect::<String>(), "size":12}
                 ]
             }]
         }))
@@ -3900,7 +3933,7 @@ fn update_identical_snapshot_refreshes_manifest_and_artifact_provenance() {
                 "name": "provenance",
                 "items": [{
                     "id":"asset", "version":"1.0.0", "kind":"asset",
-                    "files":[{"source":"asset.bin", "target":"asset.bin", "sha256":format!("{:x}",Sha256::digest(b"restorable bytes")), "size":16}]
+                    "files":[{"source":"asset.bin", "target":"asset.bin", "sha256":Sha256::digest(b"restorable bytes").iter().map(|byte| format!("{byte:02x}")).collect::<String>(), "size":16}]
                 }]
             }))
             .unwrap(),
@@ -4027,7 +4060,7 @@ fn diamond_dependencies_share_one_owned_item_and_remove_retains_orphans() {
             };
             serde_json::json!({
                 "id":id,"version":"1.0.0","kind":"other",
-                "files":[{"source":source,"target":target,"sha256":format!("{:x}",Sha256::digest(&bytes)),"size":bytes.len()}],
+                "files":[{"source":source,"target":target,"sha256":Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),"size":bytes.len()}],
                 "dependencies":dependencies
             })
         })
@@ -4132,7 +4165,7 @@ fn v1_manifest(files: &[(&str, &str, &[u8])]) -> String {
             "files": files.iter().map(|(source, target, bytes)| serde_json::json!({
                 "source": source,
                 "target": target,
-                "sha256": format!("{:x}", Sha256::digest(bytes)),
+                "sha256": Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>(),
             })).collect::<Vec<_>>(),
         }],
     })

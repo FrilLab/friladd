@@ -454,7 +454,10 @@ mod tests {
             }]
         })
         .to_string();
-        let digest = format!("{:x}", sha2::Sha256::digest(external.as_bytes()));
+        let digest = sha2::Sha256::digest(external.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         let root_dir = tempfile::tempdir().unwrap();
         let root_manifest = root_dir.path().join("root.json");
         fs::write(
@@ -474,8 +477,9 @@ mod tests {
         let generated = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
         let root_certificate =
             reqwest::Certificate::from_der(generated.cert.der().as_ref()).unwrap();
-        let private_key =
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(generated.key_pair.serialize_der()));
+        let private_key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            generated.signing_key.serialize_der(),
+        ));
         let server_config = ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(vec![generated.cert.der().clone()], private_key)

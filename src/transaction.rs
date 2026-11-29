@@ -1013,7 +1013,11 @@ fn hash_copy(
             .map_err(|e| format!("Cannot stage file bytes: {e}"))?;
     }
     Ok(Content {
-        sha256: format!("{:x}", hasher.finalize()),
+        sha256: hasher
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>(),
         size,
     })
 }
