@@ -22,7 +22,7 @@ same-file = "1"
 semver = "1"
 pathdiff = "0.2"
 tempfile = "3.14"
-sha2 = "0.10"
+sha2 = "0.11"
 url = "2"
 
 [target.'cfg(windows)'.dependencies]
