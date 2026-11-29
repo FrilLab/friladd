@@ -2,7 +2,7 @@
 
 #[cfg(unix)]
 pub(super) struct Guard {
-    _directory: std::fs::File,
+    directory: std::fs::File,
 }
 
 #[cfg(unix)]
@@ -10,9 +10,32 @@ impl Guard {
     pub(super) fn acquire(project: &std::path::Path) -> std::io::Result<Self> {
         let directory = std::fs::File::open(project)?;
         fs2::FileExt::try_lock_exclusive(&directory)?;
-        Ok(Self {
-            _directory: directory,
-        })
+        Ok(Self { directory })
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Guard {
+    fn drop(&mut self) {
+        // A concurrent fork can retain the open file description until it execs.
+        let _ = fs2::FileExt::unlock(&self.directory);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dropping_guard_unlocks_even_when_a_duplicate_descriptor_is_open() {
+        let project = tempfile::tempdir().unwrap();
+        let guard = Guard::acquire(project.path()).unwrap();
+        let duplicate = guard.directory.try_clone().unwrap();
+        assert!(Guard::acquire(project.path()).is_err());
+        drop(guard);
+        let next = Guard::acquire(project.path()).unwrap();
+        drop(duplicate);
+        drop(next);
     }
 }
 

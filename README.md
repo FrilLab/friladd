@@ -9,12 +9,12 @@ The examples below target [v0.2.1](docs/releases/v0.2.1.md). While publication i
 From your project:
 
 ```sh
-npx fril search button
+npx fril search envelope
 npx fril info envelope-reveal
 npx fril add envelope-reveal
 ```
 
-Install by exact ID. For example, use `npx fril add button` when your selected registry or a unique active official provider offers `button`. You can choose a provider directly with `npx fril add frilcraft/envelope-reveal`. An explicit `--registry` or a configured default takes precedence for unqualified items. With neither, Fril requires a unique exact match among active official providers and prints qualified install commands if several match.
+Fril finds the official FrilCraft item through the curated public directory without registration. Install by exact ID or choose a provider directly with `npx fril add frilcraft/envelope-reveal`. An explicit `--registry` or a configured default takes precedence for unqualified items. With neither, Fril requires a unique exact match among active official providers and prints qualified install commands if several match.
 
 A successful default install leaves only the declared files and directories in a clean project. To opt into status, update, remove and exact restore, run the managed example in a fresh project:
 
@@ -23,7 +23,7 @@ npx fril add envelope-reveal --managed
 npx fril status
 ```
 
-The canonical npm package is `fril`. For a global installation use `npm install -g fril`. The package also provides the `friladd` executable for existing scripts. If you installed the old npm package globally, run `npm uninstall -g friladd` before installing `fril` globally to free the shared command names.
+Starting with v0.2.1, the canonical npm package moves from `friladd` to `fril`. For a global installation use `npm install -g fril`. The package also provides the `friladd` executable for existing scripts. If you installed the old npm package globally, run `npm uninstall -g friladd` before installing `fril` globally to free the shared command names.
 
 ## What it does
 
@@ -126,7 +126,7 @@ The configuration schema is separate from the Registry Manifest v1 format:
 }
 ```
 
-Resolution order for an unqualified item is explicit `--registry`, then project default, then global default. A `registry/item` identifier tries configured aliases first, then the public directory. Project entries shadow global entries with the same alias. `search --all-registries` and `list --all-registries` inspect the configured effective aliases only; they do not discover providers. An explicit `--registry` can be a registered alias, local manifest path, or HTTPS manifest URL. Qualified identifiers cannot be combined with `--registry`. A broken configured project default is reported instead of falling through to global configuration.
+Resolution order for an unqualified item is explicit `--registry`, then project default, then global default, then a unique exact match among active official providers. A `registry/item` identifier tries configured aliases first, then the public directory. Project entries shadow global entries with the same alias. `search --all-registries` and `list --all-registries` inspect the configured effective aliases only; they do not discover providers. An explicit `--registry` can be a registered alias, local manifest path, or HTTPS manifest URL. Qualified identifiers cannot be combined with `--registry`. A broken configured project default is reported instead of falling through to global configuration. Community add, update, and exact restore require `--trust-community ID` on every invocation for each community provider involved, including transitive dependencies.
 
 `search` matches case-insensitively across item ID, name, description, tags, and kind. Empty or whitespace-only queries are errors; no matches is a successful empty result. Multi-registry operations inspect up to 64 effective aliases and fail as a whole if any selected registry is unavailable or invalid, so failures are never hidden. `list`, `search`, and `info` accept `--json`; their versioned output is documented in the CLI contract and output schema. Metadata commands read manifests only and never fetch asset files.
 

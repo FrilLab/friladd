@@ -91,6 +91,16 @@ struct Project {
     _guard: coordination::Guard,
 }
 
+#[cfg(unix)]
+impl Drop for Project {
+    fn drop(&mut self) {
+        if let Some(lock) = &self.legacy_lock {
+            // Release the v0.2.0 lock before dropping the project directory guard.
+            let _ = FileExt::unlock(lock);
+        }
+    }
+}
+
 impl Plan {
     /// An edit that creates a path must explicitly expect it to be absent.
     /// Removals require ownership even if the path is already absent.
