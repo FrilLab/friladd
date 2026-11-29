@@ -6,10 +6,10 @@ permissions:
   actions: read
   contents: read
 env:
-  CANDIDATE_RUN: '46249236982'
-  CANDIDATE_BRANCH: mors119/release-v0-2-2
-  CANDIDATE_SHA: 6a6d3aa5bb8fa4cd662b878b6a93db9d979900fb
-  CANDIDATE_DIGEST: d1f6db406a370ded3b311d197393e3b19538da91c76330fea17ccdbb57b76f59
+  CANDIDATE_RUN: '46253190806'
+  CANDIDATE_BRANCH: v0.2.2
+  CANDIDATE_SHA: bdaa77c212ee39fde58fe3cc7ebe5ebdc7ba2124
+  CANDIDATE_DIGEST: 0623819d2f43d7e14b021570507959f4f0ffc57599d8e6080b08e8227fabd8c9
 jobs:
   production-smoke:
     runs-on: ubuntu-22.04
