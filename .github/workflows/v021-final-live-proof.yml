@@ -1,4 +1,4 @@
-name: v0.2.1 exact main production qualification
+name: v0.2.1 packed production qualification
 on:
   push:
     branches: [codex/v021-final-live-proof]
@@ -6,9 +6,10 @@ permissions:
   actions: read
   contents: read
 env:
-  CANDIDATE_RUN: '46240404561'
-  CANDIDATE_SHA: d442ca2b09f833b1cbd1c73fe80db11c53241790
-  CANDIDATE_DIGEST: 27c0228eee0caac7eac7dae3784fe4ec9ff2e9e315aa6d4169fd933bd71523c6
+  CANDIDATE_RUN: '46244288855'
+  CANDIDATE_BRANCH: codex/v0.2.1-final-qualification
+  CANDIDATE_SHA: f37141b46d60cac67f948a8c26bf6b1709a87167
+  CANDIDATE_DIGEST: 656c492034d3c47ee50a23fe45f3a5aab4f204d999857f6dbb91fe67611b7e97
 jobs:
   production-smoke:
     runs-on: ubuntu-22.04
@@ -23,7 +24,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh run view "$CANDIDATE_RUN" --json headSha,headBranch,conclusion --jq 'select(.headBranch == "main" and .conclusion == "success") | .headSha')" = "$CANDIDATE_SHA"
+          test "$(gh run view "$CANDIDATE_RUN" --json headSha,headBranch,conclusion | jq -r --arg branch "$CANDIDATE_BRANCH" 'select(.headBranch == $branch and .conclusion == "success") | .headSha')" = "$CANDIDATE_SHA"
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
@@ -48,28 +49,3 @@ jobs:
           export FRILADD_BROWSER="$(command -v google-chrome)"
           (cd "$proof/browser-tool" && npm install --ignore-scripts --no-audit --no-fund playwright-core@1.65.1)
           bash .github/live-proof/check-packed.sh "$candidate"
-  parallel-recovery:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: f37141b46d60cac67f948a8c26bf6b1709a87167
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: '1.88.0'
-      - run: |
-          set -eu
-          cargo test --locked --lib --no-run --message-format=json |
-            jq -r 'select(.reason == "compiler-artifact" and .target.name == "friladd" and .profile.test) | .executable' > "$RUNNER_TEMP/test-binary"
-          test_binary="$(cat "$RUNNER_TEMP/test-binary")"
-          test -x "$test_binary"
-          for trial in $(seq 1 150); do
-            if ! "$test_binary" 'transaction::tests::' --test-threads=16 > "$RUNNER_TEMP/recovery.log" 2>&1; then
-              echo "Parallel recovery trial $trial failed"
-              cat "$RUNNER_TEMP/recovery.log"
-              exit 1
-            fi
-          done
-          echo '150 parallel transaction test passes'

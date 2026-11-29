@@ -46,6 +46,7 @@ jq -r '.items[] | select(.name == "envelope-reveal") | .files[] | [.sha256,.targ
 
 cd "$RUN/copy"
 fril registry discover
+fril registry verify --registry "$MANIFEST"
 fril list --public
 fril search envelope
 fril info envelope-reveal
