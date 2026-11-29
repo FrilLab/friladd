@@ -2,8 +2,10 @@
 
 ## 0.2.1 candidate
 
+- Make `fril` the canonical npm package and `npx fril` the one-off command. The `friladd` executable remains available from the same package.
+- Resolve unqualified `info` and `add` to a unique exact item ID among active official providers when no registry is selected or configured as default. Ambiguities report qualified install commands.
 - **Compatibility change**. Default `fril add` now copies selected source and declared file dependencies without tracking ownership. Pass `--managed` for the v0.2.0 installation policy. Existing managed locks, ownership, lifecycle commands, registry configurations, and both executable aliases continue to work.
-- Use one verification and recovery pipeline in both installation modes. Clean copies leave no FrilAdd project metadata. Repeated copies report an existing-file conflict and preserve local content.
+- Use one verification and recovery pipeline in both installation modes. Clean copies leave no Fril project metadata. Repeated copies report an existing-file conflict and preserve local content.
 - Add zero-configuration discovery through the curated public directory. Community operations require per-invocation consent, including transitive dependencies and lock-based restore. Private and custom registry selection remain independent.
 - The [release record](docs/releases/v0.2.1.md) tracks production qualification and publication.
 

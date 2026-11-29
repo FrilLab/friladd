@@ -29,13 +29,13 @@ enum Command {
     #[command(after_help = "Example: fril search model --all-registries --json")]
     Search(SearchArgs),
     /// Show metadata for one item.
-    #[command(after_help = "Example: fril info team-ui/button --json")]
+    #[command(after_help = "Example: fril info envelope-reveal --json")]
     Info(InfoArgs),
     /// Diagnose project distribution state.
     #[command(after_help = "Example: fril doctor --project ./app --json")]
     Doctor(DoctorArgs),
     /// Copy a registry item into the project, optionally tracking ownership.
-    #[command(after_help = "Example: fril add frilcraft/envelope-reveal --managed")]
+    #[command(after_help = "Example: fril add envelope-reveal --managed")]
     Add(AddArgs),
     /// List managed resources from the project lock.
     #[command(after_help = "Example: fril installed --project ./app --json")]
@@ -212,7 +212,7 @@ struct DoctorArgs {
 }
 #[derive(Debug, Args)]
 struct InfoArgs {
-    /// Item name or registry/item.
+    /// Exact item ID or registry/item. With no configured default, matches active official registries.
     item: String,
     #[arg(long, value_name = "ALIAS_OR_SOURCE")]
     registry: Option<String>,
@@ -223,7 +223,7 @@ struct InfoArgs {
 }
 #[derive(Debug, Args)]
 struct AddArgs {
-    /// Item name or registry/item.
+    /// Exact item ID or registry/item. With no configured default, matches active official registries.
     #[arg(value_name = "ITEM")]
     component: String,
     /// Registered alias, local manifest path, or HTTPS manifest URL.
@@ -463,11 +463,7 @@ fn public_catalog_entries(
                 && (include_community || entry.tier == public_directory::Tier::Official)
         })
         .collect::<Vec<_>>();
-    if entries.len() > MAX_PUBLIC_REGISTRIES {
-        return Err(format!(
-            "Public directory selection exceeds the {MAX_PUBLIC_REGISTRIES} registry request limit"
-        ));
-    }
+    check_public_request_limit(entries.len())?;
     entries
         .into_iter()
         .map(|entry| {
@@ -476,6 +472,15 @@ fn public_catalog_entries(
             Ok((entry, loaded))
         })
         .collect()
+}
+
+fn check_public_request_limit(count: usize) -> Result<(), String> {
+    if count > MAX_PUBLIC_REGISTRIES {
+        return Err(format!(
+            "Public directory selection exceeds the {MAX_PUBLIC_REGISTRIES} registry request limit"
+        ));
+    }
+    Ok(())
 }
 
 fn print_public_list(
@@ -522,6 +527,101 @@ fn catalog_item_matches(item: &serde_json::Value, query: &str) -> bool {
 #[cfg(test)]
 mod public_trust_tests {
     use super::*;
+
+    fn catalog_fixture() -> dependency::PublicSnapshots {
+        let revision = "a".repeat(40);
+        let entry = |id: &str, owner: &str, tier, status| public_directory::DirectoryEntry {
+            id: id.into(),
+            display_name: id.into(),
+            description: "Fixture".into(),
+            registry_url: format!(
+                "https://raw.githubusercontent.com/{owner}/{id}/{revision}/registry.json"
+            ),
+            repository: format!("https://github.com/{owner}/{id}"),
+            publisher: format!("github:{owner}"),
+            tier,
+            status,
+            reviewed_revision: revision.clone(),
+            manifest_sha256: "b".repeat(64),
+            review: public_directory::Review {
+                reviewed_at: "2026-11-27T00:00:00Z".into(),
+                reviewer: "maintainer".into(),
+                notes: "Fixture".into(),
+            },
+        };
+        use public_directory::{Status::*, Tier::*};
+        dependency::PublicSnapshots::new(public_directory::PublicDirectory {
+            registries: vec![
+                entry("community-ui", "example", Community, Active),
+                entry("fril-a", "FrilLab", Official, Active),
+                entry("fril-b", "FrilLab", Official, Active),
+                entry("fril-inactive", "FrilLab", Official, Suspended),
+                entry("fril-old", "FrilLab", Official, Deprecated),
+            ],
+        })
+    }
+
+    fn catalog_manifest() -> registry::LoadedRegistry {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("registry/registry.json");
+        registry::load_registry(path.to_str().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn implicit_public_item_uses_a_unique_exact_match_and_caches_other_snapshots() {
+        let mut public = catalog_fixture();
+        let mut requests = Vec::new();
+        let selected = select_official_item("envelope-reveal", &mut public, |entry| {
+            requests.push(entry.id.clone());
+            let mut loaded = catalog_manifest();
+            if entry.id == "fril-b" {
+                loaded.registry.items.clear();
+            }
+            Ok(loaded)
+        })
+        .unwrap();
+        assert!(selected.registry.find("envelope-reveal").is_some());
+        assert_eq!(requests, ["fril-a", "fril-b"]);
+        assert_eq!(public.manifests.len(), 1);
+        assert!(
+            public
+                .manifests
+                .contains_key(&public.directory.get("fril-b").unwrap().registry_url)
+        );
+
+        for query in ["envelope", "Envelope-Reveal"] {
+            let result =
+                select_official_item(query, &mut catalog_fixture(), |_| Ok(catalog_manifest()));
+            assert!(
+                result
+                    .err()
+                    .unwrap()
+                    .contains("was not found in active official registries")
+            );
+        }
+    }
+
+    #[test]
+    fn implicit_public_item_reports_ambiguity_and_fails_on_an_unavailable_manifest() {
+        let mut public = catalog_fixture();
+        let result =
+            select_official_item("envelope-reveal", &mut public, |_| Ok(catalog_manifest()));
+        let error = result.err().unwrap();
+        assert!(error.contains("ambiguous"));
+        assert!(
+            error.ends_with("  fril add fril-a/envelope-reveal\n  fril add fril-b/envelope-reveal")
+        );
+
+        let result = select_official_item("envelope-reveal", &mut catalog_fixture(), |entry| {
+            if entry.id == "fril-b" {
+                return Err("unavailable".into());
+            }
+            Ok(catalog_manifest())
+        });
+        assert_eq!(
+            result.err().unwrap(),
+            "Public registry 'fril-b' failed: unavailable"
+        );
+    }
 
     #[test]
     fn community_install_requires_invocation_consent_even_with_lock_provenance() {
@@ -806,35 +906,128 @@ fn search(args: SearchArgs) -> Result<(), String> {
     }
     Ok(())
 }
+struct SelectedItem<'a> {
+    item: &'a str,
+    manifest: String,
+    loaded: registry::LoadedRegistry,
+    public: Option<dependency::PublicSnapshots>,
+}
+
+fn select_item<'a>(
+    selector: &'a str,
+    explicit: Option<&str>,
+    project: &Path,
+    global: &Path,
+    install_consent: Option<&[String]>,
+) -> Result<SelectedItem<'a>, String> {
+    let (alias, item) = split_item_selector(selector)?;
+    if alias.is_some() && explicit.is_some() {
+        return Err(
+            "A qualified registry/item identifier cannot be combined with --registry".into(),
+        );
+    }
+    let configured = if let Some(alias) = alias {
+        if configured_alias_exists(alias, project, global)? {
+            resolver::resolve_registry_selection(None, Some(alias), project, global)?
+        } else {
+            None
+        }
+    } else {
+        resolver::resolve_registry_selection(explicit, None, project, global)?
+    };
+    if let Some(selection) = configured {
+        let manifest = selection.manifest;
+        return Ok(SelectedItem {
+            item,
+            loaded: registry::load_registry(&manifest)?,
+            manifest,
+            public: None,
+        });
+    }
+
+    let directory = public_directory::PublicDirectory::fetch()
+        .map_err(|error| format!("Public directory failed: {error}"))?;
+    let mut public = dependency::PublicSnapshots::new(directory);
+    let loaded = if let Some(alias) = alias {
+        let entry = public.directory.get(alias).ok_or_else(|| {
+            format!("Registry alias '{alias}' is not registered and is not in the public directory")
+        })?;
+        if entry.status != public_directory::Status::Active {
+            return Err(format!("Public registry '{alias}' is not active"));
+        }
+        if let Some(consent) = install_consent {
+            authorize_community(entry, consent)?;
+        }
+        public_directory::PublicDirectory::load_manifest(entry)?
+    } else {
+        select_official_item(
+            item,
+            &mut public,
+            public_directory::PublicDirectory::load_manifest,
+        )?
+    };
+    Ok(SelectedItem {
+        item,
+        manifest: selected_entry_manifest(&loaded)?,
+        loaded,
+        public: Some(public),
+    })
+}
+
+fn select_official_item(
+    item: &str,
+    public: &mut dependency::PublicSnapshots,
+    mut load: impl FnMut(&public_directory::DirectoryEntry) -> Result<registry::LoadedRegistry, String>,
+) -> Result<registry::LoadedRegistry, String> {
+    check_public_request_limit(public.directory.active_official().count())?;
+    let mut matches = Vec::new();
+    for entry in public.directory.active_official() {
+        let loaded = load(entry)
+            .map_err(|error| format!("Public registry '{}' failed: {error}", entry.id))?;
+        let identity = registry::canonical_identity(&entry.registry_url)?;
+        if loaded.registry.find(item).is_some() {
+            matches.push((&entry.id, identity.clone()));
+        }
+        public.manifests.insert(identity, loaded);
+    }
+    match matches.as_slice() {
+        [(_, identity)] => Ok(public
+            .manifests
+            .remove(identity)
+            .expect("loaded matching registry")),
+        [] => Err(format!(
+            "Item '{}' was not found in active official registries. Use fril search to find available items.",
+            item.escape_debug()
+        )),
+        _ => {
+            let commands = matches
+                .iter()
+                .map(|(id, _)| format!("  fril add {id}/{item}"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            Err(format!(
+                "Item '{item}' is ambiguous across active official registries. Choose a provider:\n{commands}"
+            ))
+        }
+    }
+}
+
 fn info(args: InfoArgs) -> Result<(), String> {
     let (project, global) = roots(args.project)?;
-    let (alias, requested_item) = split_item_selector(&args.item)?;
-    let (item_id, loaded) = if let Some(alias) = alias.filter(|_| args.registry.is_none())
-        && !configured_alias_exists(alias, &project, &global)?
-    {
-        let directory = public_directory::PublicDirectory::fetch()
-            .map_err(|error| format!("Public directory failed: {error}"))?;
-        let entry = directory
-            .get(alias)
-            .ok_or_else(|| format!("Public registry '{alias}' was not found"))?;
-        if entry.status != public_directory::Status::Active {
-            return Err(format!("Public registry '{}' is not active", entry.id));
-        }
-        (
-            requested_item.to_owned(),
-            public_directory::PublicDirectory::load_manifest(entry)?,
-        )
-    } else {
-        let resolution =
-            resolver::resolve_add(&args.item, args.registry.as_deref(), &project, &global)?;
-        (
-            resolution.item.to_owned(),
-            registry::load_registry(&resolution.manifest)?,
-        )
-    };
+    let SelectedItem {
+        item: item_id,
+        loaded,
+        ..
+    } = select_item(
+        &args.item,
+        args.registry.as_deref(),
+        &project,
+        &global,
+        None,
+    )?;
     let item = loaded
         .registry
-        .find(&item_id)
+        .find(item_id)
         .ok_or_else(|| format!("Item not found: {}", item_id.escape_debug()))?;
     let provider = loaded
         .v2
@@ -844,7 +1037,7 @@ fn info(args: InfoArgs) -> Result<(), String> {
     let mut result = serde_json::json!({"provider": provider, "id": item.name, "name": item.name, "description": item.description, "files": item.files.iter().map(|file| serde_json::json!({"source": file.source, "target": file.target, "sha256": file.sha256})).collect::<Vec<_>>()});
     result["manifestSha256"] = serde_json::json!(loaded.manifest_sha256);
     if let Some(v2) = &loaded.v2 {
-        let meta = v2.select(&item_id, None)?;
+        let meta = v2.select(item_id, None)?;
         result["version"] = serde_json::json!(meta.version);
         result["kind"] = serde_json::json!(meta.kind);
         result["tags"] = serde_json::json!(meta.tags);
@@ -871,7 +1064,7 @@ fn info(args: InfoArgs) -> Result<(), String> {
         println!("Provider: {provider}");
         println!("Manifest SHA-256: {}", loaded.manifest_sha256);
         if let Some(meta) = &loaded.v2 {
-            let item_meta = meta.select(&item_id, None)?;
+            let item_meta = meta.select(item_id, None)?;
             println!("Version: {}", item_meta.version);
             println!("Kind: {:?}", item_meta.kind);
             if !item_meta.tags.is_empty() {
@@ -891,7 +1084,7 @@ fn info(args: InfoArgs) -> Result<(), String> {
             );
         }
         if let Some(meta) = &loaded.v2 {
-            let item_meta = meta.select(&item_id, None)?;
+            let item_meta = meta.select(item_id, None)?;
             for file in &item_meta.files {
                 println!("Size: {} {} bytes", file.target, file.size);
             }
@@ -969,62 +1162,30 @@ fn prepare_add(project: &Path, dry_run: bool) -> Result<(), String> {
 fn add(args: AddArgs) -> Result<(), String> {
     let (project_config, global) = roots(args.project.clone())?;
     let project_root = project_config.parent().unwrap().to_path_buf();
-    let (alias, requested_item) = split_item_selector(&args.component)?;
-    let mut public_entry = None;
-    let (selected_manifest, selected_item, loaded) = if args.registry.is_none() {
-        if let Some(alias) = alias {
-            if configured_alias_exists(alias, &project_config, &global)? {
-                let selection = resolver::resolve_registry_selection(
-                    None,
-                    Some(alias),
-                    &project_config,
-                    &global,
-                )?
-                .ok_or_else(|| format!("Configured registry '{alias}' was not found"))?;
-                let loaded = registry::load_registry(&selection.manifest)?;
-                (selection.manifest, requested_item.to_owned(), loaded)
-            } else {
-                let directory = public_directory::PublicDirectory::fetch()
-                    .map_err(|error| format!("Public directory failed: {error}"))?;
-                let entry = directory.get(alias).ok_or_else(|| format!("Registry alias '{alias}' is not registered and is not in the public directory"))?.clone();
-                if entry.status != public_directory::Status::Active {
-                    return Err(format!("Public registry '{alias}' is not active"));
-                }
-                authorize_community(&entry, &args.trust_community)?;
-                let loaded = public_directory::PublicDirectory::load_manifest(&entry)?;
-                public_entry = Some(entry);
-                (
-                    selected_entry_manifest(&loaded)?,
-                    requested_item.to_owned(),
-                    loaded,
-                )
-            }
-        } else if let Some(selection) =
-            resolver::resolve_optional_default(&project_config, &global)?
-        {
-            let loaded = registry::load_registry(&selection.manifest)?;
-            (selection.manifest, requested_item.to_owned(), loaded)
-        } else {
-            return Err("No default registry is configured. Use a qualified public ID such as frilcraft/item.".into());
-        }
-    } else {
-        let resolution = resolver::resolve_add(
-            &args.component,
-            args.registry.as_deref(),
-            &project_config,
-            &global,
-        )?;
-        let loaded = registry::load_registry(&resolution.manifest)?;
-        (resolution.manifest, resolution.item.to_owned(), loaded)
+    let SelectedItem {
+        item: selected_item,
+        manifest: selected_manifest,
+        loaded,
+        public,
+    } = select_item(
+        &args.component,
+        args.registry.as_deref(),
+        &project_config,
+        &global,
+        Some(&args.trust_community),
+    )?;
+    let public_identity = match &loaded.source {
+        registry::RegistrySource::PublicRemote { entry, .. } => Some(entry.public_identity()),
+        _ => None,
     };
     let item = loaded
         .registry
-        .find(&selected_item)
+        .find(selected_item)
         .ok_or_else(|| format!("Component not found: {}", selected_item.escape_debug()))?;
     let v2_item = loaded
         .v2
         .as_ref()
-        .map(|v2| v2.select(&selected_item, None))
+        .map(|v2| v2.select(selected_item, None))
         .transpose()?;
     prepare_add(&project_root, args.dry_run)?;
     if let Some(root_item_id) = v2_item.map(|item| item.id.clone()) {
@@ -1040,7 +1201,7 @@ fn add(args: AddArgs) -> Result<(), String> {
             managed: args.managed,
             updating: None,
             allow_downgrade: false,
-            root_public_identity: public_entry.as_ref().map(|entry| entry.public_identity()),
+            public,
             trust_community: args.trust_community,
         });
     }
@@ -1080,7 +1241,7 @@ fn add(args: AddArgs) -> Result<(), String> {
             declared_source: declared_manifest_locator,
             resolved_source: manifest_locator.clone(),
             manifest_sha256: manifest_digest.clone(),
-            public_identity: public_entry.as_ref().map(|entry| entry.public_identity()),
+            public_identity,
         });
     }
     let same = next
@@ -1159,7 +1320,7 @@ fn add(args: AddArgs) -> Result<(), String> {
     }
     if !plan.conflicts.is_empty() {
         return Err(format!(
-            "Destination files already exist and are unmanaged: {}. Move the files or choose another project; FrilAdd will not overwrite or adopt them.",
+            "Destination files already exist and are unmanaged: {}. Move the files or choose another project; Fril will not overwrite or adopt them.",
             plan.conflicts.join(", ")
         ));
     }
@@ -1266,7 +1427,7 @@ struct GraphRequest<'a> {
     managed: bool,
     updating: Option<lockfile::Item>,
     allow_downgrade: bool,
-    root_public_identity: Option<public_directory::PublicIdentity>,
+    public: Option<dependency::PublicSnapshots>,
     trust_community: Vec<String>,
 }
 
@@ -1283,7 +1444,7 @@ fn add_v2_graph(request: GraphRequest<'_>) -> Result<(), String> {
         managed,
         updating,
         allow_downgrade,
-        root_public_identity,
+        mut public,
         trust_community,
     } = request;
     let graph = dependency::Graph::resolve(
@@ -1292,10 +1453,11 @@ fn add_v2_graph(request: GraphRequest<'_>) -> Result<(), String> {
         root_item_id,
         project_config,
         global_config,
+        public.as_mut(),
     )?;
     let root_loaded_identity = match &graph.snapshots[0].loaded.source {
         registry::RegistrySource::PublicRemote { entry, .. } => Some(entry.public_identity()),
-        _ => root_public_identity,
+        _ => None,
     };
     for snapshot in &graph.snapshots {
         if let registry::RegistrySource::PublicRemote { entry, .. } = &snapshot.loaded.source {
@@ -1463,7 +1625,7 @@ fn add_v2_graph(request: GraphRequest<'_>) -> Result<(), String> {
             .collect::<Vec<_>>();
         if !conflict_targets.is_empty() {
             return Err(format!(
-                "Dependency {} conflicts with existing unmanaged files: {}. Move the files or choose another project; FrilAdd will not overwrite or adopt them.",
+                "Dependency {} conflicts with existing unmanaged files: {}. Move the files or choose another project; Fril will not overwrite or adopt them.",
                 display_graph_item(key),
                 conflict_targets.join(", ")
             ));
@@ -2039,7 +2201,7 @@ fn print_package_suggestions(packages: &BTreeMap<String, Vec<serde_json::Value>>
                 continue;
             };
             let reference = format!("{name}@{spec}");
-            println!("Package requirement (advisory; FrilAdd will not run it): {reference}");
+            println!("Package requirement (advisory; Fril will not run it): {reference}");
             println!("  npm: npm install '{reference}'");
             println!("  pnpm: pnpm add '{reference}'");
             println!("  yarn: yarn add '{reference}'");
@@ -2663,6 +2825,7 @@ fn update(args: UpdateArgs) -> Result<(), String> {
         .iter()
         .find(|provider| provider.provider_id == existing.provider_id)
         .and_then(|provider| provider.public_identity.as_ref());
+    let mut public = None;
     let public_entry = if let Some(identity) = previous_public {
         let directory = public_directory::PublicDirectory::fetch()
             .map_err(|error| format!("Public directory failed: {error}"))?;
@@ -2685,6 +2848,7 @@ fn update(args: UpdateArgs) -> Result<(), String> {
             ));
         }
         authorize_community(&entry, &args.trust_community)?;
+        public = Some(dependency::PublicSnapshots::new(directory));
         Some(entry)
     } else {
         None
@@ -2742,7 +2906,7 @@ fn update(args: UpdateArgs) -> Result<(), String> {
             managed: true,
             updating: Some(existing),
             allow_downgrade: args.allow_downgrade,
-            root_public_identity: public_entry.as_ref().map(|entry| entry.public_identity()),
+            public,
             trust_community: args.trust_community,
         });
     }
@@ -3546,7 +3710,7 @@ fn registry_entries_json(c: &Config, scope: &str) -> Vec<serde_json::Value> {
 }
 fn print_plan(plan: &planner::InstallationPlan, registry_name: &str, component: &str) {
     println!(
-        "FrilAdd installation plan\n\nRegistry: {registry_name}\nComponent: {component}\nProject: {}\n\nFiles:",
+        "Fril installation plan\n\nRegistry: {registry_name}\nComponent: {component}\nProject: {}\n\nFiles:",
         plan.project_root.display()
     );
     for f in &plan.files {

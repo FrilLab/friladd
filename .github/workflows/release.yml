@@ -26,14 +26,25 @@ jobs:
         run: |
           CARGO_VERSION="$(awk -F '"' '/^version = / { print $2; exit }' Cargo.toml)"
           NPM_VERSION="$(node -p "require('./npm/package.json').version")"
+          test "$(node -p "require('./npm/package.json').name")" = fril
+          git merge-base --is-ancestor HEAD origin/main
           test "${GITHUB_REF_NAME}" = "v${CARGO_VERSION}"
           test "${CARGO_VERSION}" = "${NPM_VERSION}"
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
 
+  rust-msrv:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88.0"
+      - run: cargo test --locked
+
   native-builds:
-    needs: verify
+    needs: [verify, rust-msrv]
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +63,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - run: cargo test --locked --target ${{ matrix.target }}
       - run: cargo build --locked --release --target ${{ matrix.target }}
       - name: Prepare target-named binary
         shell: bash
@@ -104,12 +116,12 @@ jobs:
           path: ${{ runner.temp }}/friladd-native
       - run: node npm/scripts/stage-native.mjs --artifacts "${{ runner.temp }}/friladd-native"
       - run: node npm/scripts/validate-package.mjs
-      - run: mkdir -p "${{ runner.temp }}/friladd-npm" && npm pack ./npm --pack-destination "${{ runner.temp }}/friladd-npm"
-      - run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/friladd-npm/friladd-${{ steps.package-version.outputs.version }}.tgz"
+      - run: mkdir -p "${{ runner.temp }}/fril-npm" && npm pack ./npm --pack-destination "${{ runner.temp }}/fril-npm"
+      - run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/fril-npm/fril-${{ steps.package-version.outputs.version }}.tgz"
       - uses: actions/upload-artifact@v7
         with:
-          name: friladd-npm-tarball
-          path: ${{ runner.temp }}/friladd-npm/friladd-${{ steps.package-version.outputs.version }}.tgz
+          name: fril-npm-tarball
+          path: ${{ runner.temp }}/fril-npm/fril-${{ steps.package-version.outputs.version }}.tgz
           if-no-files-found: error
           retention-days: 14
 
@@ -134,10 +146,10 @@ jobs:
           version: 10
       - uses: actions/download-artifact@v8
         with:
-          name: friladd-npm-tarball
-          path: ${{ runner.temp }}/friladd-npm
+          name: fril-npm-tarball
+          path: ${{ runner.temp }}/fril-npm
       - name: Test the packed CLI on this platform
-        run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/friladd-npm/friladd-${{ needs.npm-package.outputs.version }}.tgz"
+        run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/fril-npm/fril-${{ needs.npm-package.outputs.version }}.tgz"
 
   github-release:
     needs: [verify, native-builds, npm-platform-smoke]
@@ -153,7 +165,7 @@ jobs:
           path: ${{ runner.temp }}/release-assets
       - uses: actions/download-artifact@v8
         with:
-          name: friladd-npm-tarball
+          name: fril-npm-tarball
           path: ${{ runner.temp }}/release-assets
       - name: Generate and verify SHA-256 checksums
         shell: bash
@@ -174,7 +186,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES_FILE="docs/releases/${GITHUB_REF_NAME}.md"
-          RELEASE_ARGS=(--repo "${GITHUB_REPOSITORY}" --title "FrilAdd ${GITHUB_REF_NAME}")
+          RELEASE_ARGS=(--verify-tag --repo "${GITHUB_REPOSITORY}" --title "Fril ${GITHUB_REF_NAME}")
           if [[ -f "${NOTES_FILE}" ]]; then
             RELEASE_ARGS+=(--notes-file "${NOTES_FILE}")
           else
@@ -199,22 +211,29 @@ jobs:
       - run: npm install --global npm@^11.5.1
       - uses: actions/download-artifact@v8
         with:
-          name: friladd-npm-tarball
-          path: ${{ runner.temp }}/friladd-npm
+          name: fril-npm-tarball
+          path: ${{ runner.temp }}/fril-npm
       - name: Verify npm package exists for the configured publisher
         run: |
-          if ! npm view friladd name >/dev/null 2>&1; then
-            echo "No public friladd package exists. An npm maintainer must claim the package and complete the first verified publish before Trusted Publishing can be configured."
+          if ! npm view fril name >/dev/null 2>&1; then
+            echo "No public fril package was found. Follow the initial publication instructions in docs/releases/v0.2.1.md."
             exit 1
           fi
       - name: Refuse duplicate npm versions
         run: |
           VERSION="$(node -p "require('./npm/package.json').version")"
-          if npm view "friladd@${VERSION}" version >/dev/null 2>&1; then
-            echo "friladd@${VERSION} already exists on npm; refusing to publish a duplicate."
+          if npm view "fril@${VERSION}" version >/dev/null 2>&1; then
+            echo "fril@${VERSION} already exists on npm; refusing to publish a duplicate."
             exit 1
           fi
       - name: Publish with npm Trusted Publishing
-        run: npm publish "${{ runner.temp }}/friladd-npm/friladd-${{ needs.npm-package.outputs.version }}.tgz" --provenance --access public
+        run: npm publish "${{ runner.temp }}/fril-npm/fril-${{ needs.npm-package.outputs.version }}.tgz" --provenance --access public
       - name: Verify published command
-        run: npx --yes "friladd@${{ needs.npm-package.outputs.version }}" --version
+        shell: bash
+        env:
+          VERSION: ${{ needs.npm-package.outputs.version }}
+        run: |
+          cd "$(mktemp -d)"
+          export FRILADD_CONFIG_DIR="$PWD/config" npm_config_cache="$PWD/cache"
+          test "$(npm view fril version)" = "$VERSION"
+          test "$(npx --yes "fril@${VERSION}" --version)" = "fril ${VERSION}"

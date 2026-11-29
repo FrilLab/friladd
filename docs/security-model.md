@@ -1,8 +1,8 @@
 # Security model
 
-FrilAdd treats registry bytes, configuration, lockfiles, and existing project files as untrusted inputs. Selecting a registry delegates control of its declared source and installed content to that publisher. SHA-256 verifies bytes against a manifest. Verify the publisher and pin a reviewed commit or release for reproducibility.
+Fril treats registry bytes, configuration, lockfiles, and existing project files as untrusted inputs. Selecting a registry delegates control of its declared source and installed content to that publisher. SHA-256 verifies bytes against a manifest. Verify the publisher and pin a reviewed commit or release for reproducibility.
 
-The primary command is `fril`; `friladd` is a compatible alias. Both command names use the same configuration, ownership records, and transaction state, so command identity does not change the security boundary or project files.
+The canonical npm package is `fril`. The primary command is `fril`; `friladd` is a compatible alias. Both command names use the same configuration, ownership records, and transaction state, so command identity does not change the security boundary or project files.
 
 ## Paths and changes
 
@@ -15,7 +15,7 @@ The primary command is `fril`; `friladd` is a compatible alias. Both command nam
 - Catalog commands parse and validate manifests but never fetch declared artifact files. Cross-registry listing/search is limited to 64 effective configured aliases and fails as a whole when one selected manifest is unavailable or invalid. Machine output uses JSON escaping; human catalog descriptions escape terminal control characters. Registry metadata is treated as untrusted display data, and remote credentials, query strings, and fragments are not included in catalog output.
 - `doctor` uses the validated lock/configuration readers, transaction pending-state inspection, and safe owned-file observations without repairing or deleting state. It makes no network request unless `--online` is set; online mode validates at most 64 configured manifests with bounded requests and does not acquire manifest-declared asset files. JSON diagnostics redact credential-bearing sources and return stable check codes instead of exposing registry locators.
 - Both forms of `add` write verified files through the same journaled transaction. Copy journals can only create at unowned destinations and leave the lock bytes untouched. Managed installs commit ownership in the same transaction. Both refuse to overwrite or adopt existing unmanaged files and preserve managed files with local edits. Repeating an unchanged managed add is a no-op. Planning and dry run do not create transaction state. The transaction engine uses a project mutation lock, staged writes, backups, atomic publication and repeatable crash recovery. See [ownership and recovery](lock-and-recovery.md) for the operation bounds and filesystem guarantees. External processes can still race filesystem checks; use a local filesystem that supports hard links, atomic rename and process locking.
-- FrilAdd copies source and binary bytes. It does not run provider code, package scripts or package managers. Review installed code before building or executing it.
+- Fril copies source and binary bytes. It does not run provider code, package scripts or package managers. Review installed code before building or executing it.
 
 ## HTTPS
 
@@ -28,3 +28,5 @@ The public directory trust design and deployment state are specified in [public-
 Community authorization is per add/update/restore invocation. A lockfile is untrusted project data and stores provenance only; it cannot grant consent. `--trust-community ID` is required for each community provider in the operation graph, including lock-based restore. A changed publisher, origin, revision or manifest digest therefore requires a fresh explicit authorization. Transitive providers are checked individually. Offline restore relies on exact locked locator, digest and size and does not consult the directory. Lock validation rejects a claimed official identity that does not match the generic FrilLab namespace/repository rule.
 
 Compatibility allows queries in explicit and registered URLs. Keep credentials out of these URLs because configuration stores the original locator. Download errors emit only the HTTPS origin and a reason or HTTP status. `registry list` redacts the path and suffix if a configured remote URL contains user information, a query, or a fragment. Lock and JSON output omit credentials, queries, and fragments from provenance. For a redirected artifact, the lock records the final same-origin response path after removing those sensitive URL parts.
+
+Unqualified `info` and `add` without an explicit registry or configured default check only active official manifests. Each selected manifest must validate before the CLI can establish a unique exact match. Dependency resolution reuses that operation’s validated manifest snapshots and applies the existing public trust checks.

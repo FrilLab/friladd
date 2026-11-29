@@ -105,6 +105,59 @@ fn public_selection_rejects_custom_registry_override_without_writes() {
     assert!(fs::read_dir(temp.path()).unwrap().next().is_none());
 }
 
+#[test]
+fn unqualified_item_selection_keeps_explicit_registry_and_default_precedence() {
+    let project = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    let fixture = repo_path("registry/registry.json");
+    let empty_manifest = project.path().join("empty.json");
+    fs::write(
+        &empty_manifest,
+        r#"{"schemaVersion":1,"name":"empty","items":[]}"#,
+    )
+    .unwrap();
+    let config = serde_json::json!({
+        "schemaVersion": 1,
+        "defaultRegistry": "empty",
+        "registries": {"empty": {"source": "empty.json"}}
+    });
+    fs::write(
+        project.path().join(".friladd.json"),
+        serde_json::to_vec(&config).unwrap(),
+    )
+    .unwrap();
+
+    for (command, missing) in [("info", "Item not found"), ("add", "Component not found")] {
+        let output = run_with_config(
+            project.path(),
+            &[command, "envelope-reveal", "--json"],
+            global.path(),
+        );
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(missing));
+    }
+    for command in ["info", "add"] {
+        let mut args = vec![command, "envelope-reveal", "--registry", &fixture, "--json"];
+        if command == "add" {
+            args.push("--dry-run");
+        }
+        let output = run_with_config(project.path(), &args, global.path());
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+        assert!(output.stderr.is_empty());
+        let data: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(data["command"], command);
+    }
+
+    let mut files = fs::read_dir(project.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect::<Vec<_>>();
+    files.sort();
+    assert_eq!(files, [".friladd.json", "empty.json"]);
+    assert!(fs::read_dir(global.path()).unwrap().next().is_none());
+}
+
 fn repo_path(relative: &str) -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(relative)

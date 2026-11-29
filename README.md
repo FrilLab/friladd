@@ -1,26 +1,29 @@
-# FrilAdd
+# Fril
 
-FrilAdd is a **source distribution CLI with optional lifecycle management**. It copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of FrilAdd.
+Fril is a **source distribution CLI with optional lifecycle management**. It copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of Fril.
 
 ## Quick start
 
-With v0.2.1, install an official resource from inside your project:
+The examples below target [v0.2.1](docs/releases/v0.2.1.md). While publication is pending, use the source build below.
+
+From your project:
 
 ```sh
-npm install -g friladd
-fril add frilcraft/envelope-reveal
+npx fril search button
+npx fril info envelope-reveal
+npx fril add envelope-reveal
 ```
 
-Default installation copies only the declared files. It needs no registry configuration and leaves no FrilAdd metadata in a clean project. FrilAdd reports declared external package requirements so you can install them yourself.
+Install by exact ID. For example, use `npx fril add button` when your selected registry or a unique active official provider offers `button`. You can choose a provider directly with `npx fril add frilcraft/envelope-reveal`. An explicit `--registry` or a configured default takes precedence for unqualified items. With neither, Fril requires a unique exact match among active official providers and prints qualified install commands if several match.
 
-Use `--managed` to track ownership for status, update, remove, and exact restore:
+A successful default install leaves only the declared files and directories in a clean project. To opt into status, update, remove and exact restore, run the managed example in a fresh project:
 
 ```sh
-fril add frilcraft/envelope-reveal --managed
-fril status
+npx fril add envelope-reveal --managed
+npx fril status
 ```
 
-Without a global install, use `npx friladd add frilcraft/envelope-reveal` with the same options. The `friladd` command remains an alias for `fril`. See the [v0.2.1 release notes](docs/releases/v0.2.1.md) for availability and the change from v0.2.0. While v0.2.1 is a candidate, use the source build below to try its behavior.
+The canonical npm package is `fril`. For a global installation use `npm install -g fril`. The package also provides the `friladd` executable for existing scripts. If you installed the old npm package globally, run `npm uninstall -g friladd` before installing `fril` globally to free the shared command names.
 
 ## What it does
 
@@ -33,7 +36,7 @@ Without a global install, use `npx friladd add frilcraft/envelope-reveal` with t
 - Refuses existing files, symlinks in the destination path, path traversal, and unsupported file types.
 - Keeps downloaded files as source code; it never executes them or invokes npm.
 
-FrilAdd resolves declared file dependencies from the selected provider and eligible public or configured registries. It reports package requirements and leaves package manifests and package manager lockfiles untouched. FrilAdd does not provide general shadcn Registry compatibility.
+Fril resolves declared file dependencies from the selected provider and eligible public or configured registries. It reports package requirements and leaves package manifests and package manager lockfiles untouched. Fril does not provide general shadcn Registry compatibility.
 
 ## Quick start from this repository
 
@@ -195,26 +198,26 @@ The sample files live under `registry/fixtures/` and are not represented as publ
 - All selected file bytes are acquired and verified before installation. Both modes use a recoverable project transaction and publish new files with no-overwrite hard links. Recovery preserves unexpected bytes and reports anything it cannot safely clean up.
 - A manifest's digest detects content that differs from that manifest; it is not a signature or publisher identity. Review the registry and source code you choose to trust.
 
-The filesystem checks protect against accidental traversal and existing symlinks. Like a normal cross-platform CLI using standard filesystem APIs, FrilAdd cannot lock a project against another process that maliciously swaps directories between checks and writes. Install into a project that is not being concurrently modified by an untrusted process. File creation is atomic per file. A journal enables rollback or cleanup after interruption.
+The filesystem checks protect against accidental traversal and existing symlinks. Like a normal cross-platform CLI using standard filesystem APIs, Fril cannot lock a project against another process that maliciously swaps directories between checks and writes. Install into a project that is not being concurrently modified by an untrusted process. File creation is atomic per file. A journal enables rollback or cleanup after interruption.
 
 ## npm and npx
 
-The package name configured for distribution is `friladd`; its `bin` entries expose `fril` and `friladd` through the same launcher implementation. It includes one Rust executable for each supported platform (macOS ARM64, macOS x64, Linux x64, and Windows x64). Both command shims select the matching executable, forward arguments and terminal streams, and return its exit status. `fril` prints `fril VERSION`; the compatibility alias preserves `friladd VERSION`. Both operate on the same project configuration and lockfile. Use `npx friladd` or `npm exec --package=friladd -- fril`; `npx fril` is not an equivalent package invocation.
+The `fril` npm package ships one Rust executable per supported platform (macOS ARM64, macOS x64, Linux x64, and Windows x64). Both executable names share the same launcher and CLI. `fril --version` prints `fril VERSION` and `friladd --version` prints `friladd VERSION`. Project files and global registry configuration keep their existing names and formats.
 
 The repository's `registry/` fixtures are excluded from the npm tarball. The public directory is served at `https://registry.frillab.com/registries.json`. Community add, update, and restore require `--trust-community <registry-id>` on each operation, including transitive providers. See the [directory operations runbook](docs/operations/public-directory.md) for the current production status.
 
 ## Third-party registries
 
-FrilAdd does not import FrilCraft code. FrilCraft can publish a versioned manifest beside its component files:
+Fril does not import FrilCraft code. FrilCraft can publish a versioned manifest beside its component files:
 
 ```text
 FrilCraft source files
         |
         v
-Versioned FrilAdd registry manifest
+Versioned Fril registry manifest
         |
         v
-FrilAdd CLI
+Fril CLI
         |
         v
 Developer's React project
@@ -223,15 +226,15 @@ Developer's React project
 For any deployed third-party manifest, register its actual HTTPS URL and run:
 
 ```sh
-npx friladd registry add frilcraft https://your-frilcraft-host.example/registry/registry.json --global --default
-npx friladd add envelope-reveal --project ./my-app
+npx fril registry add frilcraft https://your-frilcraft-host.example/registry/registry.json --global --default
+npx fril add envelope-reveal --project ./my-app
 ```
 
-The URL above is a placeholder. Each manifest can expose selected source files; FrilAdd does not require developers to clone a provider repository. FrilAdd does not install declared npm dependencies; component authors should document those requirements.
+The URL above is a placeholder. Each manifest can expose selected source files; Fril does not require developers to clone a provider repository. Fril does not install declared npm dependencies; component authors should document those requirements.
 
 ## Community
 
-Using FrilAdd in your project? See our [community badges and brand assets](docs/branding.md).
+Using Fril in your project? See our [community badges and brand assets](docs/branding.md).
 
 ## Development and tests
 

@@ -86,7 +86,7 @@ pub fn validate_alias(alias: &str) -> Result<(), String> {
 pub fn validate_config(config: &Config) -> Result<(), String> {
     if config.schema_version != 1 {
         return Err(format!(
-            "Unsupported FrilAdd configuration schema version: {}",
+            "Unsupported Fril configuration schema version: {}",
             config.schema_version
         ));
     }

@@ -35,6 +35,20 @@ pub struct Graph {
     pub root: ItemKey,
 }
 
+pub(crate) struct PublicSnapshots {
+    pub directory: public_directory::PublicDirectory,
+    pub manifests: HashMap<String, LoadedRegistry>,
+}
+
+impl PublicSnapshots {
+    pub fn new(directory: public_directory::PublicDirectory) -> Self {
+        Self {
+            directory,
+            manifests: HashMap::new(),
+        }
+    }
+}
+
 impl Graph {
     pub fn resolve(
         root_declared: &str,
@@ -42,16 +56,8 @@ impl Graph {
         root_item_id: &str,
         project_config: &Path,
         global_config: &Path,
+        public: Option<&mut PublicSnapshots>,
     ) -> Result<Self, String> {
-        let public_root = matches!(
-            root_loaded.source,
-            registry::RegistrySource::PublicRemote { .. }
-        );
-        let directory = if public_root {
-            Some(public_directory::PublicDirectory::fetch()?)
-        } else {
-            None
-        };
         Self::resolve_using(
             root_declared,
             root_loaded,
@@ -59,7 +65,7 @@ impl Graph {
             project_config,
             global_config,
             registry::load_registry,
-            directory.as_ref(),
+            public,
         )
     }
 
@@ -70,7 +76,7 @@ impl Graph {
         project_config: &Path,
         global_config: &Path,
         mut load: F,
-        directory: Option<&public_directory::PublicDirectory>,
+        public: Option<&mut PublicSnapshots>,
     ) -> Result<Self, String>
     where
         F: FnMut(&str) -> Result<LoadedRegistry, String>,
@@ -115,7 +121,7 @@ impl Graph {
             &mut visited,
             &mut edge_count,
             &mut load,
-            directory,
+            public,
         )?;
 
         Ok(Self {
@@ -157,7 +163,7 @@ fn resolve_node(
     visited: &mut BTreeSet<ItemKey>,
     edge_count: &mut usize,
     load: &mut impl FnMut(&str) -> Result<LoadedRegistry, String>,
-    directory: Option<&public_directory::PublicDirectory>,
+    mut public: Option<&mut PublicSnapshots>,
 ) -> Result<(), String> {
     if let Some(position) = visiting.iter().position(|entry| entry == key) {
         let mut cycle = visiting[position..]
@@ -241,7 +247,7 @@ fn resolve_node(
                 snapshots,
                 by_identity,
                 load,
-                directory,
+                public.as_deref_mut(),
             )?
         };
         let dependency_v2 = snapshots[dependency_snapshot]
@@ -295,7 +301,7 @@ fn resolve_node(
             visited,
             edge_count,
             load,
-            directory,
+            public.as_deref_mut(),
         )?;
         edges.push(resolved_key);
     }
@@ -321,7 +327,7 @@ fn select_external_snapshot(
     snapshots: &mut Vec<Snapshot>,
     by_identity: &mut HashMap<String, usize>,
     load: &mut impl FnMut(&str) -> Result<LoadedRegistry, String>,
-    directory: Option<&public_directory::PublicDirectory>,
+    mut public: Option<&mut PublicSnapshots>,
 ) -> Result<usize, String> {
     let configured = resolver::effective_registries(project_config, global_config)?;
     let mut candidates = BTreeMap::<String, usize>::new();
@@ -337,8 +343,15 @@ fn select_external_snapshot(
         let index = if let Some(index) = by_identity.get(&identity).copied() {
             index
         } else {
-            let loaded = load(&location)
-                .map_err(|error| format!("Cannot validate configured registry {alias}: {error}"))?;
+            let cached = public
+                .as_mut()
+                .and_then(|public| public.manifests.remove(&identity));
+            let loaded = match cached {
+                Some(loaded) => loaded,
+                None => load(&location).map_err(|error| {
+                    format!("Cannot validate configured registry {alias}: {error}")
+                })?,
+            };
             let index = snapshots.len();
             snapshots.push(Snapshot {
                 declared: location,
@@ -357,9 +370,11 @@ fn select_external_snapshot(
         }
     }
     if candidates.is_empty()
-        && let Some(directory) = directory
+        && let Some(public) = public
     {
-        let entry = directory.get(provider_id.strip_prefix("v2:").unwrap_or(provider_id));
+        let entry = public
+            .directory
+            .get(provider_id.strip_prefix("v2:").unwrap_or(provider_id));
         if let Some(entry) = entry.filter(|entry| entry.status == public_directory::Status::Active)
         {
             if entry.manifest_sha256 != manifest_sha256 {
@@ -367,11 +382,22 @@ fn select_external_snapshot(
                     "Stale public provider snapshot for {provider_id}: directory digest does not match required digest {manifest_sha256}"
                 ));
             }
-            let loaded = public_directory::PublicDirectory::load_manifest(entry)?;
             let identity = registry::canonical_identity(&entry.registry_url)?;
             if let Some(index) = by_identity.get(&identity).copied() {
-                return Ok(index);
+                if matches!(
+                    snapshots[index].loaded.source,
+                    registry::RegistrySource::PublicRemote { .. }
+                ) {
+                    return Ok(index);
+                }
+                return Err(format!(
+                    "Configured snapshot at the public URL for {provider_id} did not match the required provider and digest"
+                ));
             }
+            let loaded = match public.manifests.remove(&identity) {
+                Some(loaded) => loaded,
+                None => public_directory::PublicDirectory::load_manifest(entry)?,
+            };
             let index = snapshots.len();
             snapshots.push(Snapshot {
                 declared: entry.registry_url.clone(),

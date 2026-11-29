@@ -1,8 +1,8 @@
-# Contributing to FrilAdd
+# Contributing to Fril
 
-Thanks for helping improve FrilAdd. Contributions should keep FrilAdd independent of registry providers and preserve the existing installation safety checks.
+Thanks for helping improve Fril. Contributions should keep Fril independent of registry providers and preserve the existing installation safety checks.
 
-After v0.2.1 is published and verified, FrilAdd accepts maintenance changes only. See the policy in [AGENTS.md](AGENTS.md). Providers can publish new resources using the existing registry formats.
+After v0.2.1 is published and verified, Fril accepts maintenance changes only. See the policy in [AGENTS.md](AGENTS.md). Providers can publish new resources using the existing registry formats.
 
 ## Development setup
 
