@@ -1,8 +1,8 @@
 # Security model
 
-Fril treats registry bytes, configuration, lockfiles, and existing project files as untrusted inputs. Selecting a registry delegates control of its declared source and installed content to that publisher. SHA-256 verifies bytes against a manifest. Verify the publisher and pin a reviewed commit or release for reproducibility.
+FrilX treats registry bytes, configuration, lockfiles, and existing project files as untrusted inputs. Selecting a registry delegates control of its declared source and installed content to that publisher. SHA-256 verifies bytes against a manifest. Verify the publisher and pin a reviewed commit or release for reproducibility.
 
-The canonical npm package is `fril`. The primary command is `fril`; `friladd` is a compatible alias. Both command names use the same configuration, ownership records, and transaction state, so command identity does not change the security boundary or project files.
+The canonical npm package is `frilx`. The primary command is `frilx`; `fril` and `friladd` are backward-compatible aliases. All three command names use the same configuration, ownership records, and transaction state, so command identity does not change the security boundary or project files.
 
 ## Paths and changes
 
@@ -15,7 +15,7 @@ The canonical npm package is `fril`. The primary command is `fril`; `friladd` is
 - Catalog commands parse and validate manifests but never fetch declared artifact files. Cross-registry listing/search is limited to 64 effective configured aliases and fails as a whole when one selected manifest is unavailable or invalid. Machine output uses JSON escaping; human catalog descriptions escape terminal control characters. Registry metadata is treated as untrusted display data, and remote credentials, query strings, and fragments are not included in catalog output.
 - `doctor` uses the validated lock/configuration readers, transaction pending-state inspection, and safe owned-file observations without repairing or deleting state. It makes no network request unless `--online` is set; online mode validates at most 64 configured manifests with bounded requests and does not acquire manifest-declared asset files. JSON diagnostics redact credential-bearing sources and return stable check codes instead of exposing registry locators.
 - Both forms of `add` write verified files through the same journaled transaction. Copy journals can only create at unowned destinations and leave the lock bytes untouched. Managed installs commit ownership in the same transaction. Both refuse to overwrite or adopt existing unmanaged files and preserve managed files with local edits. Repeating an unchanged managed add is a no-op. Planning and dry run do not create transaction state. The transaction engine uses a project mutation lock, staged writes, backups, atomic publication and repeatable crash recovery. See [ownership and recovery](lock-and-recovery.md) for the operation bounds and filesystem guarantees. External processes can still race filesystem checks; use a local filesystem that supports hard links, atomic rename and process locking.
-- Fril copies source and binary bytes. It does not run provider code, package scripts or package managers. Review installed code before building or executing it.
+- FrilX copies source and binary bytes. It does not run provider code, package scripts or package managers. Review installed code before building or executing it.
 
 ## HTTPS
 

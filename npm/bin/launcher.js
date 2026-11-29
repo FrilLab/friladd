@@ -17,7 +17,7 @@ module.exports = function launch(commandName) {
   const binaryName = targets[platform];
   if (!binaryName) {
     console.error(
-      `Fril does not provide a native binary for ${platform}. Supported targets: macOS ARM64, macOS x64, Linux x64, and Windows x64.`,
+      `FrilX does not provide a native binary for ${platform}. Supported targets: macOS ARM64, macOS x64, Linux x64, and Windows x64.`,
     );
     process.exit(1);
   }
@@ -25,7 +25,7 @@ module.exports = function launch(commandName) {
   let binaryPath = path.join(__dirname, '..', 'native', binaryName);
   if (!fs.existsSync(binaryPath)) {
     console.error(
-      `Fril's ${platform} executable is missing from this npm package. Reinstall fril@${require('../package.json').version} or report the incomplete package at https://github.com/FrilLab/friladd/issues.`,
+      `FrilX's ${platform} executable is missing from this npm package. Reinstall frilx@${require('../package.json').version} or report the incomplete package at https://github.com/FrilLab/friladd/issues.`,
     );
     process.exit(1);
   }
@@ -33,13 +33,13 @@ module.exports = function launch(commandName) {
   let temporaryDirectory;
   if (process.platform === 'win32') {
     try {
-      temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'fril-'));
+      temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'frilx-'));
       const shortBinaryPath = path.join(temporaryDirectory, binaryName);
       fs.copyFileSync(binaryPath, shortBinaryPath);
       binaryPath = shortBinaryPath;
     } catch (error) {
       if (temporaryDirectory) fs.rmSync(temporaryDirectory, { recursive: true, force: true });
-      console.error(`Could not prepare Fril's native executable: ${error.message}`);
+      console.error(`Could not prepare FrilX's native executable: ${error.message}`);
       process.exit(1);
     }
   }
@@ -52,7 +52,7 @@ module.exports = function launch(commandName) {
   if (temporaryDirectory) fs.rmSync(temporaryDirectory, { recursive: true, force: true });
   if (result.error) {
     console.error(
-      `Could not start Fril's native executable: ${result.error.message}`,
+      `Could not start FrilX's native executable: ${result.error.message}`,
     );
     process.exit(1);
   }

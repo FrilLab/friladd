@@ -66,15 +66,19 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/friladd-artifact"
           if [[ "${TARGET_TRIPLE}" == *windows* ]]; then
             cp "target/${TARGET_TRIPLE}/release/friladd.exe" "${RUNNER_TEMP}/friladd-artifact/friladd-${TARGET_TRIPLE}.exe"
+            cp "target/${TARGET_TRIPLE}/release/frilx.exe" "${RUNNER_TEMP}/friladd-artifact/frilx-${TARGET_TRIPLE}.exe"
             cp "target/${TARGET_TRIPLE}/release/fril.exe" "${RUNNER_TEMP}/friladd-artifact/fril-${TARGET_TRIPLE}.exe"
           else
             cp "target/${TARGET_TRIPLE}/release/friladd" "${RUNNER_TEMP}/friladd-artifact/friladd-${TARGET_TRIPLE}"
+            cp "target/${TARGET_TRIPLE}/release/frilx" "${RUNNER_TEMP}/friladd-artifact/frilx-${TARGET_TRIPLE}"
             cp "target/${TARGET_TRIPLE}/release/fril" "${RUNNER_TEMP}/friladd-artifact/fril-${TARGET_TRIPLE}"
           fi
           if [[ "${TARGET_TRIPLE}" == *windows* ]]; then
+            "target/${TARGET_TRIPLE}/release/frilx.exe" --version
             "target/${TARGET_TRIPLE}/release/fril.exe" --version
             "target/${TARGET_TRIPLE}/release/friladd.exe" --version
           else
+            "target/${TARGET_TRIPLE}/release/frilx" --version
             "target/${TARGET_TRIPLE}/release/fril" --version
             "target/${TARGET_TRIPLE}/release/friladd" --version
           fi
@@ -109,12 +113,12 @@ jobs:
           path: ${{ runner.temp }}/friladd-native
       - run: node npm/scripts/stage-native.mjs --artifacts "${{ runner.temp }}/friladd-native"
       - run: node npm/scripts/validate-package.mjs
-      - run: mkdir -p "${{ runner.temp }}/fril-npm" && npm pack ./npm --pack-destination "${{ runner.temp }}/fril-npm"
-      - run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/fril-npm/fril-${{ steps.package-version.outputs.version }}.tgz"
+      - run: mkdir -p "${{ runner.temp }}/frilx-npm" && npm pack ./npm --pack-destination "${{ runner.temp }}/frilx-npm"
+      - run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/frilx-npm/frilx-${{ steps.package-version.outputs.version }}.tgz"
       - uses: actions/upload-artifact@v7
         with:
-          name: fril-npm-tarball
-          path: ${{ runner.temp }}/fril-npm/fril-${{ steps.package-version.outputs.version }}.tgz
+          name: frilx-npm-tarball
+          path: ${{ runner.temp }}/frilx-npm/frilx-${{ steps.package-version.outputs.version }}.tgz
           if-no-files-found: error
           retention-days: 7
 
@@ -139,9 +143,9 @@ jobs:
           version: 10
       - uses: actions/download-artifact@v8
         with:
-          name: fril-npm-tarball
-          path: ${{ runner.temp }}/fril-npm
+          name: frilx-npm-tarball
+          path: ${{ runner.temp }}/frilx-npm
       - name: Test the packed CLI on this platform
         env:
           FRILADD_REMOTE_REGISTRY_URL: https://raw.githubusercontent.com/${{ github.event.pull_request.head.repo.full_name || github.repository }}/${{ github.event.pull_request.head.ref || github.ref_name }}/registry/registry.json
-        run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/fril-npm/fril-${{ needs.npm-package.outputs.version }}.tgz"
+        run: node npm/scripts/smoke-pack.mjs "${{ runner.temp }}/frilx-npm/frilx-${{ needs.npm-package.outputs.version }}.tgz"

@@ -1,6 +1,6 @@
 # Project ownership and recovery
 
-FrilAdd owns only the paths recorded through a successful managed transaction. `installed` and `status` read lock state and owned paths offline without writing project state. Default copies and lifecycle mutations use the same transaction implementation. New copies leave no ownership state. Existing managed locks remain readable without migration.
+FrilX owns only the paths recorded through a successful managed transaction. `installed` and `status` read lock state and owned paths offline without writing project state. Default copies and lifecycle mutations use the same transaction implementation. New copies leave no ownership state. Existing managed locks remain readable without migration.
 
 ## Lock v1
 
@@ -27,6 +27,6 @@ A future lock format must introduce a new schema version and an explicit migrati
 
 Managed journals retain format v1. Copy journals use internal format v2, require an unchanged ownership snapshot and permit only creation at unowned paths. Both are project-relative and remain recoverable if the whole project is moved after interruption.
 
-An interrupted transaction without the commit marker rolls back, including restoring the original lock bytes or its original absence and removing newly created empty directories. Recovery of a committed journal validates its after-state and retries cleanup. Recovery checks the full set before making changes. An unrecognized file, symlink, modified destination, or failed cleanup retains the recovery location and returns an error. Preserve the files and journal for inspection in that case. Use `fril doctor` to diagnose pending state without writes. A subsequent mutation can retry recovery after the ambiguity has been resolved. A command can report a cleanup failure after the files have committed.
+An interrupted transaction without the commit marker rolls back, including restoring the original lock bytes or its original absence and removing newly created empty directories. Recovery of a committed journal validates its after-state and retries cleanup. Recovery checks the full set before making changes. An unrecognized file, symlink, modified destination, or failed cleanup retains the recovery location and returns an error. Preserve the files and journal for inspection in that case. Use `frilx doctor` to diagnose pending state without writes. A subsequent mutation can retry recovery after the ambiguity has been resolved. A command can report a cleanup failure after the files have committed.
 
 A local filesystem must support process locking, hard links, and atomic rename. The engine syncs directories on Unix and file data on all supported hosts. It cannot promise directory-entry durability on Windows or preserve guarantees on network mounts and filesystems that disregard sync or locks. A hostile external process can race path checks. Backups preserve file bytes and attempt to preserve basic permissions. Extended attributes, timestamps, and filesystem ACLs are outside the transaction contract.

@@ -1,29 +1,29 @@
-# Fril
+# FrilX
 
-Fril is a **source distribution CLI with optional lifecycle management**. It copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of Fril.
+FrilX is a **source distribution CLI with optional lifecycle management**. It copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of FrilX.
 
 ## Quick start
 
-The examples below target [v0.2.1](docs/releases/v0.2.1.md). While publication is pending, use the source build below.
+The examples below target [v0.2.2](docs/releases/v0.2.2.md). While publication is pending, use the source build below.
 
 From your project:
 
 ```sh
-npx fril search envelope
-npx fril info envelope-reveal
-npx fril add envelope-reveal
+npx frilx search envelope
+npx frilx info envelope-reveal
+npx frilx add envelope-reveal
 ```
 
-Fril finds the official FrilCraft item through the curated public directory without registration. Install by exact ID or choose a provider directly with `npx fril add frilcraft/envelope-reveal`. An explicit `--registry` or a configured default takes precedence for unqualified items. With neither, Fril requires a unique exact match among active official providers and prints qualified install commands if several match.
+FrilX finds the official FrilCraft item through the curated public directory without registration. Install by exact ID or choose a provider directly with `npx frilx add frilcraft/envelope-reveal`. An explicit `--registry` or a configured default takes precedence for unqualified items. With neither, FrilX requires a unique exact match among active official providers and prints qualified install commands if several match.
 
 A successful default install leaves only the declared files and directories in a clean project. To opt into status, update, remove and exact restore, run the managed example in a fresh project:
 
 ```sh
-npx fril add envelope-reveal --managed
-npx fril status
+npx frilx add envelope-reveal --managed
+npx frilx status
 ```
 
-Starting with v0.2.1, the canonical npm package moves from `friladd` to `fril`. For a global installation use `npm install -g fril`. The package also provides the `friladd` executable for existing scripts. If you installed the old npm package globally, run `npm uninstall -g friladd` before installing `fril` globally to free the shared command names.
+Starting with v0.2.2, the canonical npm package is `frilx`. For a global installation use `npm install -g frilx`. The package also provides `fril` and `friladd` as backward-compatible executable aliases for existing scripts. If you installed the legacy `friladd` npm package globally, run `npm uninstall -g friladd` before installing `frilx` globally to free the shared command names.
 
 ## What it does
 
@@ -36,7 +36,7 @@ Starting with v0.2.1, the canonical npm package moves from `friladd` to `fril`. 
 - Refuses existing files, symlinks in the destination path, path traversal, and unsupported file types.
 - Keeps downloaded files as source code; it never executes them or invokes npm.
 
-Fril resolves declared file dependencies from the selected provider and eligible public or configured registries. It reports package requirements and leaves package manifests and package manager lockfiles untouched. Fril does not provide general shadcn Registry compatibility.
+FrilX resolves declared file dependencies from the selected provider and eligible public or configured registries. It reports package requirements and leaves package manifests and package manager lockfiles untouched. FrilX does not provide general shadcn Registry compatibility.
 
 ## Quick start from this repository
 
@@ -44,16 +44,16 @@ Requirements: Rust stable (edition 2024) and Cargo. To build and try the local f
 
 ```sh
 cargo build --release
-./target/release/fril --help
-./target/release/fril --version
-./target/release/fril list --registry registry/registry.json
+./target/release/frilx --help
+./target/release/frilx --version
+./target/release/frilx list --registry registry/registry.json
 
 mkdir -p /tmp/friladd-consumer
-./target/release/fril add envelope-reveal \
+./target/release/frilx add envelope-reveal \
   --registry registry/registry.json \
   --project /tmp/friladd-consumer \
   --dry-run
-./target/release/fril add envelope-reveal \
+./target/release/frilx add envelope-reveal \
   --registry registry/registry.json \
   --project /tmp/friladd-consumer
 ```
@@ -63,24 +63,24 @@ The final command writes two files under `/tmp/friladd-consumer/src/components/e
 ## CLI
 
 ```text
-fril --help
-fril --version
-fril registry add <alias> <path-or-https-url> [--global | --project <directory>] [--default]
-fril registry list [--global | --project <directory>] [--json]
-fril registry default <alias> [--global | --project <directory>]
-fril registry remove <alias> [--global | --project <directory>]
-fril registry discover [<registry-id>] [--json]
-fril registry verify [<registry-alias> | --registry <alias-or-source>] [--project <directory>] [--json]
-fril list [<registry-alias> | --registry <alias-or-source> | --all-registries | --public] [--project <directory>] [--json]
-fril search <query> [--registry <alias-or-source> | --all-registries | --public] [--project <directory>] [--json]
-fril info <item-or-registry/item> [--registry <alias-or-source>] [--project <directory>] [--json]
-fril add <item-or-registry/item> [--registry <alias-or-path-or-https-url>] [--managed] [--project <directory>] [--dry-run] [--json]
-fril installed [--project <directory>] [--json]
-fril status [<item-or-registry/item>] [--project <directory>] [--json] [--check]
-fril update <item-or-registry/item> --registry <alias-or-source> [--version <exact-v2-version>] [--allow-downgrade] [--project <directory>] [--dry-run] [--json]
-fril remove <item-or-registry/item> [--project <directory>] [--dry-run] [--json]
-fril restore [<item-or-registry/item>] [--project <directory>] [--dry-run] [--json]
-fril doctor [--project <directory>] [--json] [--online]
+frilx --help
+frilx --version
+frilx registry add <alias> <path-or-https-url> [--global | --project <directory>] [--default]
+frilx registry list [--global | --project <directory>] [--json]
+frilx registry default <alias> [--global | --project <directory>]
+frilx registry remove <alias> [--global | --project <directory>]
+frilx registry discover [<registry-id>] [--json]
+frilx registry verify [<registry-alias> | --registry <alias-or-source>] [--project <directory>] [--json]
+frilx list [<registry-alias> | --registry <alias-or-source> | --all-registries | --public] [--project <directory>] [--json]
+frilx search <query> [--registry <alias-or-source> | --all-registries | --public] [--project <directory>] [--json]
+frilx info <item-or-registry/item> [--registry <alias-or-source>] [--project <directory>] [--json]
+frilx add <item-or-registry/item> [--registry <alias-or-path-or-https-url>] [--managed] [--project <directory>] [--dry-run] [--json]
+frilx installed [--project <directory>] [--json]
+frilx status [<item-or-registry/item>] [--project <directory>] [--json] [--check]
+frilx update <item-or-registry/item> --registry <alias-or-source> [--version <exact-v2-version>] [--allow-downgrade] [--project <directory>] [--dry-run] [--json]
+frilx remove <item-or-registry/item> [--project <directory>] [--dry-run] [--json]
+frilx restore [<item-or-registry/item>] [--project <directory>] [--dry-run] [--json]
+frilx doctor [--project <directory>] [--json] [--online]
 ```
 
 For legacy commands, `--registry` remains supported. Explicit local paths resolve from the current directory. A registry stored in project `.friladd.json` resolves local paths from that file's directory; a local source registered globally is normalized to an absolute path. Remote registries must use HTTPS; file sources are resolved against the manifest directory or final manifest URL and stay on the same HTTPS origin. See the [CLI contract](docs/cli-contract.md), [security model](docs/security-model.md), and [lock and recovery reference](docs/lock-and-recovery.md) for managed ownership and recovery behavior.
@@ -90,13 +90,13 @@ Registry authors can use [Registry v2](docs/registry-v2.md) for versioned metada
 Examples using this repository's fixture:
 
 ```sh
-fril list --registry ./registry/registry.json --json
-fril search model --all-registries --json
-fril info triangle --registry ./registry/examples/v2/assets/registry.json --json
-fril add envelope-reveal --registry ./registry/registry.json --dry-run
-fril add envelope-reveal --managed --registry ./registry/registry.json --project ./my-app
-fril installed --project ./my-app
-fril status --project ./my-app --check
+frilx list --registry ./registry/registry.json --json
+frilx search model --all-registries --json
+frilx info triangle --registry ./registry/examples/v2/assets/registry.json --json
+frilx add envelope-reveal --registry ./registry/registry.json --dry-run
+frilx add envelope-reveal --managed --registry ./registry/registry.json --project ./my-app
+frilx installed --project ./my-app
+frilx status --project ./my-app --check
 ```
 
 ### Registering custom registries
@@ -104,13 +104,13 @@ fril status --project ./my-app --check
 Project registrations are stored in `.friladd.json` at the selected project root and can be committed with the project. `registry add` defaults to project scope; `--global` stores entries in the platform application configuration directory. Global settings are changed only by commands with `--global`.
 
 ```sh
-fril registry add team-ui https://example.com/registry.json --default
-fril add button
-fril add other-ui/envelope-reveal
-fril list team-ui
-fril registry list
-fril registry default other-ui
-fril registry remove team-ui
+frilx registry add team-ui https://example.com/registry.json --default
+frilx add button
+frilx add other-ui/envelope-reveal
+frilx list team-ui
+frilx registry list
+frilx registry default other-ui
+frilx registry remove team-ui
 ```
 
 The configuration schema is separate from the Registry Manifest v1 format:
@@ -132,16 +132,16 @@ Resolution order for an unqualified item is explicit `--registry`, then project 
 
 ### Provider verification
 
-`fril registry verify` checks the manifest and the SHA-256 digest of every declared source file using the same acquisition logic as installation. It exits nonzero for a missing, invalid, oversized, or changed source file. It does not create or change consumer files; unlike `add --dry-run`, it does not check consumer destination conflicts. A registry may be empty.
+`frilx registry verify` checks the manifest and the SHA-256 digest of every declared source file using the same acquisition logic as installation. It exits nonzero for a missing, invalid, oversized, or changed source file. It does not create or change consumer files; unlike `add --dry-run`, it does not check consumer destination conflicts. A registry may be empty.
 
 ```sh
-fril registry verify --registry ./registry.json
-fril registry verify frilcraft
+frilx registry verify --registry ./registry.json
+frilx registry verify frilcraft
 ```
 
 Providers should run this command in their publication CI after reviewing the manifest and asset bytes. See the [provider validation workflow](docs/provider-validation.md) for native and packed npm examples.
 
-`fril doctor` diagnoses project configuration and managed-file state without network access by default. `--online` checks configured registry manifests only. It never repairs files or runs package managers. Missing package manager lockfiles are warnings; the native CLI itself does not require Node.js.
+`frilx doctor` diagnoses project configuration and managed-file state without network access by default. `--online` checks configured registry manifests only. It never repairs files or runs package managers. Missing package manager lockfiles are warnings; the native CLI itself does not require Node.js.
 
 The installer and verifier preserve exact bytes, including binary data such as GLB models, PNG textures, and audio. Registry v1 retains its 10 MiB per-file cap; Registry v2 streams files up to 100 MiB and caps each operation at 512 MiB. Acquisition hashes and counts bytes incrementally into temporary staging files before the transaction can write project destinations. Verification uses the same streaming path and removes temporary files. These limits do not validate model, image, or audio formats. Publish only reviewed assets with appropriate license notices.
 
@@ -153,7 +153,7 @@ The installer and verifier preserve exact bytes, including binary data such as G
 
 An add with `--managed` records ownership in `friladd.lock.json`. Managed transactions retain `.friladd/mutation.lock` for coordination with existing managed projects. v0.2.0 lockfiles continue to work. A new item added without `--managed` remains a copy even in a managed project. Repeating an add for an already tracked item preserves ownership and fails on local edits or missing files. Either mode refuses to overwrite existing unmanaged destinations. See the [lock and recovery reference](docs/lock-and-recovery.md) for details.
 
-`fril installed` and `fril status` read managed records offline. Use `status --check` to return exit status 2 for modified, missing, unsafe, or unreadable managed files.
+`frilx installed` and `frilx status` read managed records offline. Use `status --check` to return exit status 2 for modified, missing, unsafe, or unreadable managed files.
 
 `update` requires an explicit candidate registry for custom sources and resolves the active directory entry for public sources. It never selects a newer version automatically, refuses provider changes and local edits, and requires `--allow-downgrade` for a Registry v2 downgrade. `remove` deletes only unchanged managed files. `restore` recreates only missing files from the exact digest and locator in the lock; it never substitutes a newer source. Resolve local edits manually before retrying lifecycle operations, and keep normal project backups for recovery from user mistakes.
 
@@ -198,26 +198,26 @@ The sample files live under `registry/fixtures/` and are not represented as publ
 - All selected file bytes are acquired and verified before installation. Both modes use a recoverable project transaction and publish new files with no-overwrite hard links. Recovery preserves unexpected bytes and reports anything it cannot safely clean up.
 - A manifest's digest detects content that differs from that manifest; it is not a signature or publisher identity. Review the registry and source code you choose to trust.
 
-The filesystem checks protect against accidental traversal and existing symlinks. Like a normal cross-platform CLI using standard filesystem APIs, Fril cannot lock a project against another process that maliciously swaps directories between checks and writes. Install into a project that is not being concurrently modified by an untrusted process. File creation is atomic per file. A journal enables rollback or cleanup after interruption.
+The filesystem checks protect against accidental traversal and existing symlinks. Like a normal cross-platform CLI using standard filesystem APIs, FrilX cannot lock a project against another process that maliciously swaps directories between checks and writes. Install into a project that is not being concurrently modified by an untrusted process. File creation is atomic per file. A journal enables rollback or cleanup after interruption.
 
 ## npm and npx
 
-The `fril` npm package ships one Rust executable per supported platform (macOS ARM64, macOS x64, Linux x64, and Windows x64). Both executable names share the same launcher and CLI. `fril --version` prints `fril VERSION` and `friladd --version` prints `friladd VERSION`. Project files and global registry configuration keep their existing names and formats.
+The `frilx` npm package ships one Rust executable per supported platform (macOS ARM64, macOS x64, Linux x64, and Windows x64). All executable names share the same launcher and CLI. `frilx --version` prints `frilx VERSION`, while the backward-compatible aliases print `fril VERSION` and `friladd VERSION`. Project files and global registry configuration keep their existing names and formats.
 
 The repository's `registry/` fixtures are excluded from the npm tarball. The public directory is served at `https://registry.frillab.com/registries.json`. Community add, update, and restore require `--trust-community <registry-id>` on each operation, including transitive providers. See the [directory operations runbook](docs/operations/public-directory.md) for the current production status.
 
 ## Third-party registries
 
-Fril does not import FrilCraft code. FrilCraft can publish a versioned manifest beside its component files:
+FrilX does not import FrilCraft code. FrilCraft can publish a versioned manifest beside its component files:
 
 ```text
 FrilCraft source files
         |
         v
-Versioned Fril registry manifest
+Versioned FrilX registry manifest
         |
         v
-Fril CLI
+FrilX CLI
         |
         v
 Developer's React project
@@ -226,15 +226,15 @@ Developer's React project
 For any deployed third-party manifest, register its actual HTTPS URL and run:
 
 ```sh
-npx fril registry add frilcraft https://your-frilcraft-host.example/registry/registry.json --global --default
-npx fril add envelope-reveal --project ./my-app
+npx frilx registry add frilcraft https://your-frilcraft-host.example/registry/registry.json --global --default
+npx frilx add envelope-reveal --project ./my-app
 ```
 
-The URL above is a placeholder. Each manifest can expose selected source files; Fril does not require developers to clone a provider repository. Fril does not install declared npm dependencies; component authors should document those requirements.
+The URL above is a placeholder. Each manifest can expose selected source files; FrilX does not require developers to clone a provider repository. FrilX does not install declared npm dependencies; component authors should document those requirements.
 
 ## Community
 
-Using Fril in your project? See our [community badges and brand assets](docs/branding.md).
+Using FrilX in your project? See our [community badges and brand assets](docs/branding.md).
 
 ## Development and tests
 

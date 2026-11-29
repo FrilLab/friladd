@@ -73,7 +73,7 @@ pub fn resolve_list_selection(
     global: &Path,
 ) -> Result<RegistrySelection, String> {
     resolve_registry_selection(explicit, alias, project, global)?.ok_or_else(|| {
-        "No default registry is configured. Use 'fril registry list' to inspect registered registries.".into()
+        "No default registry is configured. Use 'frilx registry list' to inspect registered registries.".into()
     })
 }
 
