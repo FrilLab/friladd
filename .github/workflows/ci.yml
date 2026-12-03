@@ -3,10 +3,16 @@ name: CI
 on:
   push:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   rust-checks:
@@ -155,5 +161,5 @@ jobs:
         shell: bash
         env:
           PACKAGE_TARBALL: ${{ runner.temp }}/friladd-npm/friladd-${{ needs.npm-package.outputs.version }}.tgz
-          FRILADD_REMOTE_REGISTRY_URL: https://raw.githubusercontent.com/${{ github.event.pull_request.head.repo.full_name || github.repository }}/${{ github.event.pull_request.head.ref || github.ref_name }}/registry/registry.json
+          FRILADD_REMOTE_REGISTRY_URL: https://raw.githubusercontent.com/${{ github.event.pull_request.head.repo.full_name || github.repository }}/${{ github.event.pull_request.head.sha || github.sha }}/registry/registry.json
         run: node npm/scripts/smoke-pack.mjs "$PACKAGE_TARBALL"
