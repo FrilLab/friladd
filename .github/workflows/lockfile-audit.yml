@@ -1,6 +1,12 @@
 name: Lockfile audit
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - Cargo.toml
+      - .github/workflows/lockfile-audit.yml
   schedule:
     - cron: "16 4 * * 2"
   workflow_dispatch:
@@ -10,7 +16,7 @@ permissions:
 
 jobs:
   lockfile-audit:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
