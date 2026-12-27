@@ -7,7 +7,6 @@
 [![npm version](https://img.shields.io/npm/v/friladd?color=1388C9&label=npm)](https://www.npmjs.com/package/friladd)
 [![npm downloads](https://img.shields.io/npm/dm/friladd?color=1388C9)](https://www.npmjs.com/package/friladd)
 [![CI](https://github.com/FrilLab/friladd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrilLab/friladd/actions/workflows/ci.yml?query=branch%3Amain)
-[![CodeQL](https://github.com/FrilLab/friladd/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/FrilLab/friladd/actions/workflows/codeql.yml?query=branch%3Amain)
 [![Node.js version](https://img.shields.io/node/v/friladd?color=1388C9)](https://www.npmjs.com/package/friladd)
 [![MIT license](https://img.shields.io/npm/l/friladd?color=1388C9)](LICENSE)
 
