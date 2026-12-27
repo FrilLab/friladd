@@ -9,6 +9,8 @@ pub mod lockfile;
 mod planner;
 pub mod public_directory;
 pub mod public_transport;
+#[cfg(test)]
+mod public_workflow_tests;
 mod registry;
 pub mod registry_v2;
 mod resolver;
