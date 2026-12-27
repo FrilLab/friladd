@@ -480,7 +480,14 @@ mod tests {
         let private_key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
             generated.signing_key.serialize_der(),
         ));
-        let server_config = ServerConfig::builder()
+        #[allow(
+            deprecated,
+            reason = "the local TLS fixture uses the same ring provider as reqwest"
+        )]
+        let provider = rustls::crypto::ring::default_provider();
+        let server_config = ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .unwrap()
             .with_no_client_auth()
             .with_single_cert(vec![generated.cert.der().clone()], private_key)
             .unwrap();
