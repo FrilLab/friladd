@@ -1,6 +1,6 @@
 # FrilAdd
 
-FrilAdd is a source distribution CLI with optional lifecycle management. From your project, use the v0.2.3 package to copy selected source files and their declared file dependencies:
+FrilAdd is a source distribution CLI with optional lifecycle management. From your project, use the v0.2.4 package to copy selected source files and their declared file dependencies:
 
 ```sh
 npx friladd search envelope

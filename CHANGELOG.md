@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.4
 
 - **Security.** `restore` no longer treats a remote lock record without a public identity as a trusted custom registry. Removing `publicIdentity` from a lock previously skipped the `--trust-community` requirement.
 - **Compatibility change.** Restoring missing files from a custom HTTPS registry requires its manifest URL in the global configuration or the new `--trust-source URL` option. Project configuration does not grant approval. Local sources, official entries and restores with nothing to fetch are unaffected.
+- Update `serde_json` to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and replace yanked `serde`, `sha2` and `pin-project-lite` releases.
+- Run the RustSec lockfile audit on pull requests that change Cargo dependencies.
+- The [release record](docs/releases/v0.2.4.md) covers the approval options and publication steps.
 
 ## 0.2.3
 

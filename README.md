@@ -4,7 +4,7 @@ FrilAdd is a **source distribution CLI with optional lifecycle management**. It 
 
 ## Quick start
 
-The examples below target [v0.2.3](docs/releases/v0.2.3.md). While publication is pending, use the source build below.
+The examples below target [v0.2.4](docs/releases/v0.2.4.md). While publication is pending, use the source build below.
 
 From your project:
 

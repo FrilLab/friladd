@@ -1,6 +1,6 @@
 {
   "name": "friladd",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Source distribution CLI with optional lifecycle management",
   "license": "MIT",
   "repository": {
