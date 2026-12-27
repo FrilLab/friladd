@@ -19,7 +19,7 @@ npx friladd status
 
 Use a fresh project for the managed example if you already copied the same item. Existing destinations are protected. Default copies need no project configuration for official providers and leave no FrilAdd metadata in a clean project. Managed installs record ownership in `friladd.lock.json` and use `.friladd/` for transaction coordination. FrilAdd reports declared package requirements for you to install separately.
 
-`friladd` is the canonical npm package and sole CLI executable. Existing v0.2.x registry configuration and managed state remain compatible. Community add, update, and restore require `--trust-community ID` on every invocation for each community provider involved, including transitive dependencies.
+`friladd` is the canonical npm package and sole CLI executable. Existing v0.2.x registry configuration and managed state remain compatible. Community add, update, and restore require `--trust-community ID` on every invocation for each community provider involved, including transitive dependencies. Restoring missing files from a custom HTTPS registry requires that registry in the global configuration or `--trust-source URL`.
 
 The package ships `friladd` on macOS ARM64, macOS x64, Linux x64, and Windows x64. Install globally with `npm install -g friladd`. Use `npx friladd add frilcraft/envelope-reveal` to select FrilCraft directly. For a custom registry, use `friladd registry add company-ui https://example.com/registry.json` or pass `--registry` explicitly.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Security.** `restore` no longer treats a remote lock record without a public identity as a trusted custom registry. Removing `publicIdentity` from a lock previously skipped the `--trust-community` requirement.
+- **Compatibility change.** Restoring missing files from a custom HTTPS registry requires its manifest URL in the global configuration or the new `--trust-source URL` option. Project configuration does not grant approval. Local sources, official entries and restores with nothing to fetch are unaffected.
+
 ## 0.2.3
 
 - Restore **FrilAdd** (`friladd`) as the canonical npm package and sole CLI executable (`npx friladd`, `npm install -g friladd`, `friladd`) after npm's package-name similarity policy rejected unscoped `fril` and `frilx`.

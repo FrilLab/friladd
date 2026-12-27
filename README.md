@@ -79,7 +79,7 @@ friladd installed [--project <directory>] [--json]
 friladd status [<item-or-registry/item>] [--project <directory>] [--json] [--check]
 friladd update <item-or-registry/item> --registry <alias-or-source> [--version <exact-v2-version>] [--allow-downgrade] [--project <directory>] [--dry-run] [--json]
 friladd remove <item-or-registry/item> [--project <directory>] [--dry-run] [--json]
-friladd restore [<item-or-registry/item>] [--project <directory>] [--dry-run] [--json]
+friladd restore [<item-or-registry/item>] [--trust-source <url>] [--project <directory>] [--dry-run] [--json]
 friladd doctor [--project <directory>] [--json] [--online]
 ```
 
@@ -155,7 +155,7 @@ An add with `--managed` records ownership in `friladd.lock.json`. Managed transa
 
 `friladd installed` and `friladd status` read managed records offline. Use `status --check` to return exit status 2 for modified, missing, unsafe, or unreadable managed files.
 
-`update` requires an explicit candidate registry for custom sources and resolves the active directory entry for public sources. It never selects a newer version automatically, refuses provider changes and local edits, and requires `--allow-downgrade` for a Registry v2 downgrade. `remove` deletes only unchanged managed files. `restore` recreates only missing files from the exact digest and locator in the lock; it never substitutes a newer source. Resolve local edits manually before retrying lifecycle operations, and keep normal project backups for recovery from user mistakes.
+`update` requires an explicit candidate registry for custom sources and resolves the active directory entry for public sources. It never selects a newer version automatically, refuses provider changes and local edits, and requires `--allow-downgrade` for a Registry v2 downgrade. `remove` deletes only unchanged managed files. `restore` recreates only missing files from the exact digest and locator in the lock; it never substitutes a newer source. For a custom HTTPS registry, register the manifest with `friladd registry add ALIAS URL --global` or pass `--trust-source URL` on each restore. The project's own `.friladd.json` does not count as approval. Resolve local edits manually before retrying lifecycle operations, and keep normal project backups for recovery from user mistakes.
 
 ## Registry manifest v1
 

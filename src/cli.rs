@@ -139,6 +139,9 @@ struct RestoreArgs {
     /// Explicitly authorize each community provider restored from the lock.
     #[arg(long = "trust-community", value_name = "REGISTRY_ID")]
     trust_community: Vec<String>,
+    /// Explicitly authorize a custom remote manifest or file URL recorded in the lock.
+    #[arg(long = "trust-source", value_name = "URL")]
+    trust_source: Vec<String>,
     /// Verify the transaction plan without writing.
     #[arg(long)]
     dry_run: bool,
@@ -443,6 +446,88 @@ fn authorize_locked_community(
         }
     }
     Ok(())
+}
+
+/// A `file:` URL with a host names a network share on Windows.
+fn is_network_share(locator: &str) -> bool {
+    url::Url::parse(locator).is_ok_and(|url| url.scheme() == "file" && url.host().is_some())
+}
+
+fn parse_trusted_source(source: &str) -> Result<String, String> {
+    lockfile::validate_locator(source)
+        .ok()
+        .filter(|()| source.starts_with("https://") || is_network_share(source))
+        .map(|()| source.to_owned())
+        .ok_or_else(|| {
+            "--trust-source requires a canonical HTTPS URL or file URL with a host, without credentials, query or fragment"
+                .into()
+        })
+}
+
+/// Globally registered HTTPS manifests, in the form the lock records them.
+/// Project configuration ships with the lock, so it cannot approve a source.
+fn global_manifest_sources(global: &Path) -> Result<Vec<String>, String> {
+    Ok(config::load(global)?
+        .registries
+        .into_values()
+        .filter_map(|entry| {
+            let mut url = url::Url::parse(&entry.source).ok()?;
+            if url.scheme() != "https" {
+                return None;
+            }
+            url.set_username("").ok()?;
+            url.set_password(None).ok()?;
+            url.set_query(None);
+            url.set_fragment(None);
+            Some(url.into())
+        })
+        .collect())
+}
+
+/// Returns the locator that still needs consumer approval, if any.
+fn unapproved_source<'a>(
+    item: &'a lockfile::Item,
+    file: &'a lockfile::OwnedFile,
+    approved: &std::collections::BTreeSet<String>,
+) -> Option<&'a str> {
+    if approved.contains(&file.resolved_source) {
+        return None;
+    }
+    // Hosts such as raw.githubusercontent.com serve many publishers from one origin,
+    // so an approved manifest covers only the locations derived from it.
+    let derived = url::Url::parse(&item.manifest_source)
+        .and_then(|manifest| manifest.join(&file.source))
+        .is_ok_and(|url| url.as_str() == file.resolved_source);
+    if !derived {
+        return Some(&file.resolved_source);
+    }
+    (!approved.contains(&item.manifest_source)).then_some(&item.manifest_source)
+}
+
+fn authorize_locked_sources(
+    files: &[(&lockfile::Item, &lockfile::OwnedFile)],
+    explicit: std::collections::BTreeSet<String>,
+    global: &Path,
+) -> Result<(), String> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let mut approved = explicit;
+    approved.extend(global_manifest_sources(global)?);
+    let required: std::collections::BTreeSet<_> = files
+        .iter()
+        .filter_map(|(item, file)| unapproved_source(item, file, &approved))
+        .collect();
+    if required.is_empty() {
+        return Ok(());
+    }
+    let flags = required
+        .iter()
+        .map(|source| format!(" --trust-source {source}"))
+        .collect::<String>();
+    Err(format!(
+        "The lock restores files from remote sources without a verified public identity. Review them, then register their manifests globally or re-run with{flags}"
+    ))
 }
 
 fn public_catalog_entries(
@@ -3245,6 +3330,11 @@ fn remove(args: ManagedMutationArgs) -> Result<(), String> {
 }
 
 fn restore(args: RestoreArgs) -> Result<(), String> {
+    let trust_source = args
+        .trust_source
+        .iter()
+        .map(|source| parse_trusted_source(source))
+        .collect::<Result<_, _>>()?;
     let (project_config, global) = roots(args.project)?;
     let project_root = project_config
         .parent()
@@ -3287,7 +3377,13 @@ fn restore(args: RestoreArgs) -> Result<(), String> {
     let mut restore_bytes = 0_u64;
     let mut restore_requests = Vec::new();
     let mut restore_targets = Vec::new();
+    let mut unattributed = Vec::new();
     for item in &selected {
+        let public_identity = before
+            .providers
+            .iter()
+            .find(|provider| provider.provider_id == item.provider_id)
+            .and_then(|provider| provider.public_identity.clone());
         let mut actions = Vec::new();
         for file in &item.files {
             match transaction::observe(project_root, &file.target)? {
@@ -3300,6 +3396,13 @@ fn restore(args: RestoreArgs) -> Result<(), String> {
                     ));
                 }
                 transaction::Observation::Missing => {
+                    // Public identities constrain HTTPS requests only.
+                    if is_network_share(&file.resolved_source)
+                        || (public_identity.is_none()
+                            && file.resolved_source.starts_with("https://"))
+                    {
+                        unattributed.push((item, file));
+                    }
                     restore_bytes = reserve_restore_bytes(restore_bytes, file.installed.size)?;
                     restore_requests.push(downloader::LockedArtifact {
                         locator: file.resolved_source.clone(),
@@ -3310,11 +3413,7 @@ fn restore(args: RestoreArgs) -> Result<(), String> {
                         } else {
                             downloader::MAX_FILE_BYTES
                         },
-                        public_identity: before
-                            .providers
-                            .iter()
-                            .find(|provider| provider.provider_id == item.provider_id)
-                            .and_then(|provider| provider.public_identity.clone()),
+                        public_identity: public_identity.clone(),
                     });
                     restore_targets.push(file.target.clone());
                     actions.push(json_file_action(
@@ -3346,6 +3445,7 @@ fn restore(args: RestoreArgs) -> Result<(), String> {
         }
         item_results.push(json_item_actions(item, actions));
     }
+    authorize_locked_sources(&unattributed, trust_source, &global)?;
     let restored = downloader::acquire_locked_files(&restore_requests)?;
     for (target, artifact) in restore_targets.into_iter().zip(restored.files) {
         edits.push(transaction::Edit {
