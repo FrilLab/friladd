@@ -312,7 +312,15 @@ enum RegistryCommand {
     },
 }
 pub fn run() -> Result<(), String> {
-    let cli = Cli::parse();
+    dispatch(Cli::parse())
+}
+
+#[cfg(test)]
+pub(crate) fn run_from(args: impl IntoIterator<Item = String>) -> Result<(), String> {
+    dispatch(Cli::parse_from(args))
+}
+
+fn dispatch(cli: Cli) -> Result<(), String> {
     match cli.command {
         Command::List(a) => list(a),
         Command::Search(a) => search(a),

@@ -238,6 +238,11 @@ fn fetch_checked_url(
     if host != expected_host {
         return Err("Public URL host does not match its transport policy".into());
     }
+    // Compiled only into this crate's own test binary, never into a shipped executable.
+    #[cfg(test)]
+    if let Some(response) = crate::public_workflow_tests::fixture_response(&checked, max_bytes) {
+        return response;
+    }
     let addresses = resolve_public_addresses(host, expected_host)?;
     let builder = Client::builder()
         .https_only(true)
