@@ -1,12 +1,44 @@
+<div align="center">
+
 # FrilAdd
 
-FrilAdd is a **source distribution CLI with optional lifecycle management**. It copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of FrilAdd.
+**Source distribution CLI with optional lifecycle management**
+
+[![npm version](https://img.shields.io/npm/v/friladd?color=1388C9&label=npm)](https://www.npmjs.com/package/friladd)
+[![npm downloads](https://img.shields.io/npm/dm/friladd?color=1388C9)](https://www.npmjs.com/package/friladd)
+[![CI](https://github.com/FrilLab/friladd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrilLab/friladd/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/FrilLab/friladd/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/FrilLab/friladd/actions/workflows/codeql.yml?query=branch%3Amain)
+[![Node.js version](https://img.shields.io/node/v/friladd?color=1388C9)](https://www.npmjs.com/package/friladd)
+[![MIT license](https://img.shields.io/npm/l/friladd?color=1388C9)](LICENSE)
+
+[Quick start](#quick-start) · [CLI](#cli) · [Safety](#installation-safety) · [Registry format](docs/registry-format.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+FrilAdd copies selected components, assets, animations, and their declared file dependencies into your project. Your project can build and run independently of FrilAdd.
+
+```console
+$ npx friladd add envelope-reveal
+FrilAdd installation plan
+
+Registry: frilcraft
+Component: envelope-reveal
+Project: /path/to/my-app
+
+Files:
+  + src/components/envelope-reveal/EnvelopeReveal.tsx
+  + src/components/envelope-reveal/index.ts
+  + src/components/envelope-reveal/LICENSE
+
+3 file(s) planned.
+Installed src/components/envelope-reveal/EnvelopeReveal.tsx
+Installed src/components/envelope-reveal/index.ts
+Installed src/components/envelope-reveal/LICENSE
+```
 
 ## Quick start
 
-The examples below target [v0.2.4](docs/releases/v0.2.4.md). While publication is pending, use the source build below.
-
-From your project:
+[`friladd`](https://www.npmjs.com/package/friladd) is available on npm. It requires Node.js 18 or later and needs no installation or registry setup. From your project:
 
 ```sh
 npx friladd search envelope
@@ -24,6 +56,24 @@ npx friladd status
 ```
 
 `friladd` is the canonical npm package and sole CLI executable. For a global installation use `npm install -g friladd`.
+
+### Copy or managed
+
+| | Default copy | `--managed` |
+| --- | --- | --- |
+| Command | `npx friladd add ITEM` | `npx friladd add ITEM --managed` |
+| Digest check before writing | Yes | Yes |
+| Overwrites existing unmanaged files | Never | Never |
+| Project metadata | None in a clean project | `friladd.lock.json` and `.friladd/` |
+| `status`, `update`, `remove`, `restore` | Not tracked | Supported |
+
+### Supported platforms
+
+| Platform | Architecture |
+| --- | --- |
+| macOS | ARM64, x64 |
+| Linux | x64 |
+| Windows | x64 |
 
 ## What it does
 
@@ -202,7 +252,7 @@ The filesystem checks protect against accidental traversal and existing symlinks
 
 ## npm and npx
 
-The `friladd` npm package ships one Rust executable per supported platform (macOS ARM64, macOS x64, Linux x64, and Windows x64). `friladd --version` prints `friladd VERSION`. Project files and global registry configuration keep their existing names and formats.
+The `friladd` npm package ships one Rust executable per [supported platform](#supported-platforms). `friladd --version` prints `friladd VERSION`. Project files and global registry configuration keep their existing names and formats.
 
 The repository's `registry/` fixtures are excluded from the npm tarball. The public directory is served at `https://registry.frillab.com/registries.json`. Community add, update, and restore require `--trust-community <registry-id>` on each operation, including transitive providers. See the [directory operations runbook](docs/operations/public-directory.md) for the current production status.
 
@@ -233,6 +283,8 @@ npx friladd add envelope-reveal --project ./my-app
 The URL above is a placeholder. Each manifest can expose selected source files; FrilAdd does not require developers to clone a provider repository. FrilAdd does not install declared npm dependencies; component authors should document those requirements.
 
 ## Community
+
+[![Built with FrilAdd](branding/badges/built-with-friladd.svg)](docs/branding.md) [![FrilAdd Registry](branding/badges/friladd-registry.svg)](docs/branding.md)
 
 Using FrilAdd in your project? See our [community badges and brand assets](docs/branding.md).
 
