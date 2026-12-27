@@ -2741,6 +2741,197 @@ fn restore_recreates_exact_locked_bytes_and_refuses_changed_source() {
     assert!(!project.path().join("assets/model.bin").exists());
 }
 
+const LOCKED_MANIFEST: &str = "https://example.invalid/registry.json";
+
+/// Runs a restore that must stop at the consent check, before any network or file change.
+fn assert_restore_needs_consent(project: &Path, global: &Path, args: &[&str], required: &[&str]) {
+    let lock_before = fs::read(project.join("friladd.lock.json")).unwrap();
+    let output = run_with_config(project, &[&["restore"], args].concat(), global);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert!(output.stdout.is_empty());
+    assert!(
+        stderr.contains("without a verified public identity"),
+        "{stderr}"
+    );
+    for source in required {
+        assert!(
+            stderr.contains(&format!("--trust-source {source}")),
+            "{stderr}"
+        );
+    }
+    assert_eq!(stderr.matches("--trust-source").count(), required.len());
+    assert_eq!(
+        fs::read(project.join("friladd.lock.json")).unwrap(),
+        lock_before
+    );
+    assert!(!project.join("assets/model.bin").exists());
+    assert!(!project.join(".friladd").exists());
+}
+
+/// The reserved `.invalid` host never resolves, so a transport error proves consent passed.
+fn assert_restore_reaches_network(project: &Path, global: &Path, args: &[&str]) {
+    let output = run_with_config(project, &[&["restore"], args].concat(), global);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert!(
+        stderr.contains("Could not restore locked artifact from https://example.invalid"),
+        "{stderr}"
+    );
+    assert!(!project.join("assets/model.bin").exists());
+}
+
+fn register_source(directory: &Path, source: &str) {
+    fs::write(
+        directory.join(".friladd.json"),
+        serde_json::json!({
+            "schemaVersion": 1,
+            "registries": { "custom": { "source": source } }
+        })
+        .to_string(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn restore_of_unattributed_remote_sources_requires_consumer_consent() {
+    let project = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    write_lock(project.path(), &[("assets/model.bin", b"asset")]);
+
+    // Nothing to fetch, so existing projects are not interrupted.
+    let unchanged = run_with_config(project.path(), &["restore"], global.path());
+    assert_eq!(unchanged.status.code(), Some(0), "{unchanged:?}");
+
+    fs::remove_file(project.path().join("assets/model.bin")).unwrap();
+    for args in [&[][..], &["--dry-run", "--json"], &["sample"]] {
+        assert_restore_needs_consent(project.path(), global.path(), args, &[LOCKED_MANIFEST]);
+    }
+    // Community consent and unrelated sources do not carry over.
+    for args in [
+        ["--trust-community", "sample"],
+        [
+            "--trust-source",
+            "https://example.invalid/other/registry.json",
+        ],
+    ] {
+        let output = run_with_config(
+            project.path(),
+            &[&["restore"], &args[..]].concat(),
+            global.path(),
+        );
+        assert_eq!(output.status.code(), Some(2));
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("without a verified public identity")
+        );
+    }
+    assert_restore_reaches_network(
+        project.path(),
+        global.path(),
+        &["--trust-source", LOCKED_MANIFEST],
+    );
+    // Consent applies to one invocation.
+    assert_restore_needs_consent(project.path(), global.path(), &[], &[LOCKED_MANIFEST]);
+}
+
+#[test]
+fn restore_accepts_global_but_not_project_registration() {
+    let project = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    write_lock(project.path(), &[("assets/model.bin", b"asset")]);
+    fs::remove_file(project.path().join("assets/model.bin")).unwrap();
+
+    register_source(project.path(), LOCKED_MANIFEST);
+    assert_restore_needs_consent(project.path(), global.path(), &[], &[LOCKED_MANIFEST]);
+
+    register_source(global.path(), LOCKED_MANIFEST);
+    assert_restore_reaches_network(project.path(), global.path(), &[]);
+    // The lock never records the suffix of a registered URL.
+    register_source(global.path(), &format!("{LOCKED_MANIFEST}?channel=stable"));
+    assert_restore_reaches_network(project.path(), global.path(), &[]);
+
+    fs::write(global.path().join(".friladd.json"), "{").unwrap();
+    let malformed = run_with_config(project.path(), &["restore"], global.path());
+    assert_eq!(malformed.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&malformed.stderr).contains("Invalid configuration"));
+}
+
+#[test]
+fn restore_consent_does_not_extend_to_other_paths_on_a_shared_origin() {
+    use friladd::lockfile::Lock;
+    let project = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    write_lock(
+        project.path(),
+        &[
+            ("assets/model.bin", b"asset"),
+            ("assets/other.bin", b"other"),
+        ],
+    );
+    let lock_path = project.path().join("friladd.lock.json");
+    let mut lock = Lock::parse(&fs::read(&lock_path).unwrap()).unwrap();
+    let foreign = "https://example.invalid/another-publisher/model.bin";
+    lock.items[0]
+        .files
+        .iter_mut()
+        .find(|file| file.target == "assets/model.bin")
+        .unwrap()
+        .resolved_source = foreign.into();
+    fs::write(&lock_path, lock.encode().unwrap()).unwrap();
+    fs::remove_file(project.path().join("assets/model.bin")).unwrap();
+    fs::remove_file(project.path().join("assets/other.bin")).unwrap();
+
+    assert_restore_needs_consent(
+        project.path(),
+        global.path(),
+        &[],
+        &[foreign, LOCKED_MANIFEST],
+    );
+    register_source(global.path(), LOCKED_MANIFEST);
+    assert_restore_needs_consent(project.path(), global.path(), &[], &[foreign]);
+    assert_restore_reaches_network(project.path(), global.path(), &["--trust-source", foreign]);
+}
+
+#[test]
+fn restore_treats_network_shares_as_remote_sources() {
+    use friladd::lockfile::{Lock, v1_provider_id};
+    let project = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    write_lock(project.path(), &[("assets/model.bin", b"asset")]);
+    let lock_path = project.path().join("friladd.lock.json");
+    let mut lock = Lock::parse(&fs::read(&lock_path).unwrap()).unwrap();
+    let share = "file://server.invalid/share/registry.json";
+    let provider_id = v1_provider_id(share).unwrap();
+    lock.providers[0].provider_id = provider_id.clone();
+    lock.providers[0].declared_source = share.into();
+    lock.providers[0].resolved_source = share.into();
+    lock.items[0].provider_id = provider_id;
+    lock.items[0].manifest_source = share.into();
+    lock.items[0].files[0].resolved_source = "file://server.invalid/share/model.bin".into();
+    fs::write(&lock_path, lock.encode().unwrap()).unwrap();
+    fs::remove_file(project.path().join("assets/model.bin")).unwrap();
+    assert_restore_needs_consent(project.path(), global.path(), &[], &[share]);
+}
+
+#[test]
+fn restore_rejects_non_canonical_trusted_sources() {
+    let project = tempdir().unwrap();
+    for source in [
+        "http://example.invalid/registry.json",
+        "file:///tmp/registry.json",
+        "https://user:secret@example.invalid/registry.json",
+        "https://example.invalid/registry.json?token=secret",
+        "registry.json",
+    ] {
+        let output = run_in(project.path(), &["restore", "--trust-source", source]);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(stderr.contains("canonical HTTPS URL"), "{stderr}");
+        assert!(!stderr.contains("secret"), "{stderr}");
+    }
+    assert!(fs::read_dir(project.path()).unwrap().next().is_none());
+}
+
 #[test]
 fn update_requires_explicit_v2_downgrade_confirmation() {
     use sha2::Digest;
